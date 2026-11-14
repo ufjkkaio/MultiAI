@@ -2,6 +2,7 @@ const express = require('express');
 const { query } = require('../db');
 const { authMiddleware } = require('../auth');
 const config = require('../config');
+const { readDeviceId, freeUsageCount } = require('../freeUsage');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -13,19 +14,16 @@ function getCurrentPeriod() {
 
 router.get('/status', async (req, res) => {
   try {
-    const [subRow, usageRow] = await Promise.all([
-      query('SELECT is_active FROM subscription_status WHERE user_id = $1', [req.userId]),
-      query(
-        'SELECT count FROM usage_counts WHERE user_id = $1 AND period = $2',
-        [req.userId, getCurrentPeriod()]
-      ),
-    ]);
+    const subRow = await query(
+      'SELECT is_active FROM subscription_status WHERE user_id = $1',
+      [req.userId]
+    );
     const isActive = subRow.rows[0]?.is_active === true;
-    const monthlyUsage = (usageRow.rows[0]?.count ?? 0) | 0;
-    const freeRemaining = isActive ? null : Math.max(0, config.freeMessageAllowance - monthlyUsage);
+    const dailyFreeUsage = await freeUsageCount(req.userId, readDeviceId(req));
+    const freeRemaining = isActive ? null : Math.max(0, config.freeMessageAllowance - dailyFreeUsage);
     res.json({
       isActive,
-      monthlyUsage,
+      monthlyUsage: dailyFreeUsage,
       monthlyLimit: config.monthlyMessageLimit,
       freeMessageAllowance: config.freeMessageAllowance,
       freeRemaining,

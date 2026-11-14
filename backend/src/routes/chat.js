@@ -2,9 +2,10 @@ const express = require('express');
 const pdfParse = require('pdf-parse');
 const sharp = require('sharp');
 const { query } = require('../db');
-const { getResponsesStreamingRealtime, parseProviders, callGeminiWithModel, buildSystemContent } = require('../chat');
+const { getResponsesStreamingRealtime, parseProviders, buildSystemContent } = require('../chat');
 const config = require('../config');
 const { authMiddleware } = require('../auth');
+const { readDeviceId, consumeFreeMessage } = require('../freeUsage');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -42,20 +43,40 @@ async function incrementUsage(userId) {
   return r.rows[0].count;
 }
 
+function roomJson(row) {
+  const createdAt = row.created_at instanceof Date ? row.created_at.toISOString() : (row.created_at ?? null);
+  return {
+    id: row.id,
+    name: row.name ?? '',
+    selected_providers: parseProviders(row.selected_providers),
+    created_at: createdAt,
+  };
+}
+
 router.get('/rooms', async (req, res) => {
   try {
-    const r = await query(
-      `SELECT r.id, r.name, COALESCE(r.selected_providers, '["openai","gemini"]') AS selected_providers, r.created_at
-       FROM rooms r
-       WHERE r.user_id = $1
-       ORDER BY (SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id) DESC NULLS LAST, r.created_at DESC`,
-      [req.userId]
-    );
-    const rooms = r.rows.map((row) => ({
-      ...row,
-      selected_providers: parseProviders(row.selected_providers),
-    }));
-    res.json({ rooms });
+    let rows;
+    try {
+      const r = await query(
+        `SELECT r.id, r.name, COALESCE(r.selected_providers, '["openai","gemini"]') AS selected_providers, r.created_at
+         FROM rooms r
+         WHERE r.user_id = $1
+         ORDER BY (SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id) DESC NULLS LAST, r.created_at DESC`,
+        [req.userId]
+      );
+      rows = r.rows;
+    } catch (err) {
+      if (err?.code !== '42703') throw err;
+      const r = await query(
+        `SELECT r.id, r.name, r.created_at
+         FROM rooms r
+         WHERE r.user_id = $1
+         ORDER BY (SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id) DESC NULLS LAST, r.created_at DESC`,
+        [req.userId]
+      );
+      rows = r.rows;
+    }
+    res.json({ rooms: rows.map(roomJson) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to list rooms' });
@@ -104,12 +125,29 @@ router.get('/search', async (req, res) => {
 router.post('/rooms', async (req, res) => {
   try {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-    const r = await query(
-      'INSERT INTO rooms (user_id, name) VALUES ($1, $2) RETURNING id, name, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers, created_at',
-      [req.userId, name || '']
-    );
-    const row = r.rows[0];
-    res.status(201).json({ ...row, selected_providers: parseProviders(row.selected_providers) });
+    let row;
+    try {
+      const r = await query(
+        'INSERT INTO rooms (user_id, name) VALUES ($1, $2) RETURNING id, name, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers, created_at',
+        [req.userId, name || '']
+      );
+      row = r.rows[0];
+    } catch (err) {
+      // 古いDBに selected_providers 列が無い場合でもルーム作成自体は通す
+      if (err?.code !== '42703') throw err;
+      const r = await query(
+        'INSERT INTO rooms (user_id, name) VALUES ($1, $2) RETURNING id, name, created_at',
+        [req.userId, name || '']
+      );
+      row = r.rows[0];
+    }
+    const createdAt = row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at;
+    res.status(201).json({
+      id: row.id,
+      name: row.name ?? '',
+      selected_providers: parseProviders(row.selected_providers),
+      created_at: createdAt ?? null,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to create room' });
@@ -385,19 +423,14 @@ router.post('/rooms/:roomId/messages', async (req, res) => {
         });
       }
 
-      // 無料枠の増加はアトミックにして、同時リクエストでも上限超過しにくくする
-      const period = getCurrentPeriod();
-      const inc = await query(
-        `INSERT INTO usage_counts (user_id, period, count)
-         VALUES ($1, $2, 1)
-         ON CONFLICT (user_id, period) DO UPDATE
-         SET count = usage_counts.count + 1
-         WHERE usage_counts.count < $3
-         RETURNING count`,
-        [req.userId, period, config.freeMessageAllowance]
+      // ゲストの5通は端末。ログイン後の5通は別枠でアカウント。
+      const allowed = await consumeFreeMessage(
+        req.userId,
+        readDeviceId(req),
+        config.freeMessageAllowance
       );
 
-      if (inc.rowCount === 0) {
+      if (!allowed) {
         return res.status(403).json({
           error: 'Free allowance used. Subscription required.',
           code: 'SUBSCRIPTION_REQUIRED',
@@ -633,82 +666,5 @@ router.get('/rooms/:roomId/messages/stream', async (req, res) => {
   }
 });
 
-/** Gemini の「さらに詳しく」: 標準モデルで再回答し、元の下に追加する */
-router.post('/rooms/:roomId/messages/expand', async (req, res) => {
-  try {
-    const { roomId } = req.params;
-    const { message_id: messageId } = req.body;
-    if (!messageId || typeof messageId !== 'string') {
-      return res.status(400).json({ error: 'message_id required' });
-    }
-
-    const roomCheck = await query(
-      'SELECT id FROM rooms WHERE id = $1 AND user_id = $2',
-      [roomId, req.userId]
-    );
-    if (roomCheck.rows.length === 0) return res.status(404).json({ error: 'Room not found' });
-
-    const subscribed = await checkSubscription(req.userId);
-    if (!subscribed) {
-      return res.status(403).json({ error: 'Subscription required', code: 'SUBSCRIPTION_REQUIRED' });
-    }
-
-    const msgRow = await query(
-      'SELECT id, role, provider, content FROM messages WHERE id = $1 AND room_id = $2',
-      [messageId, roomId]
-    );
-    if (msgRow.rows.length === 0) return res.status(404).json({ error: 'Message not found' });
-    const msg = msgRow.rows[0];
-    if (msg.role !== 'assistant' || msg.provider !== 'gemini') {
-      return res.status(400).json({ error: 'Only Gemini assistant messages can be expanded' });
-    }
-
-    const alreadyExpanded = await query(
-      'SELECT id FROM messages WHERE expanded_from_id = $1',
-      [messageId]
-    );
-    if (alreadyExpanded.rows.length > 0) {
-      return res.status(400).json({ error: 'Already expanded' });
-    }
-
-    const allBefore = await query(
-      `SELECT id, role, content, created_at FROM messages WHERE room_id = $1 AND created_at <= (SELECT created_at FROM messages WHERE id = $2) ORDER BY created_at ASC`,
-      [roomId, messageId]
-    );
-    const historyRows = allBefore.rows.filter((r) => r.id !== messageId);
-    const history = historyRows.map((r) => ({ role: r.role, content: r.content }));
-
-    let profile = '';
-    let responseStyle = '';
-    const prefs = await query('SELECT profile, response_style FROM user_preferences WHERE user_id = $1', [req.userId]);
-    if (prefs.rows.length > 0) {
-      profile = prefs.rows[0].profile || '';
-      responseStyle = prefs.rows[0].response_style || '';
-    }
-    const systemContent = buildSystemContent(profile, responseStyle);
-
-    const expandInstruction = `The user asked for more detail. Your previous brief response was:\n\n${msg.content}\n\nProvide a more detailed and thorough response in the same language.`;
-    const expandMessages = [...buildMessagesForExpand(history), { role: 'user', content: expandInstruction }];
-
-    const detailedContent = await callGeminiWithModel(expandMessages, config.gemini.modelStandard, systemContent);
-
-    const inserted = await query(
-      `INSERT INTO messages (room_id, role, provider, content, expanded_from_id) VALUES ($1, $2, $3, $4, $5) RETURNING id, role, provider, content, expanded_from_id, created_at`,
-      [roomId, 'assistant', 'gemini', detailedContent, messageId]
-    );
-
-    res.status(201).json(inserted.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message || 'Expand failed' });
-  }
-});
-
-function buildMessagesForExpand(history) {
-  return history.map((m) => ({
-    role: m.role === 'assistant' ? 'assistant' : 'user',
-    content: m.content,
-  }));
-}
 
 module.exports = router;
