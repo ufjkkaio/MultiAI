@@ -4,6 +4,7 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../secrets/.env') });
 
 const config = require('./config');
+const { ensureTokenSchema } = require('./tokens');
 const authRoutes = require('./routes/auth');
 const chatRoutes = require('./routes/chat');
 const subscriptionRoutes = require('./routes/subscription');
@@ -38,6 +39,10 @@ app.use((err, req, res, next) => {
 });
 
 const port = config.port;
-app.listen(port, () => {
-  console.log(`MultiAI backend listening on port ${port}`);
-});
+ensureTokenSchema()
+  .catch((err) => console.error('token schema:', err?.message || err))
+  .finally(() => {
+    app.listen(port, () => {
+      console.log(`MultiAI backend listening on port ${port}`);
+    });
+  });

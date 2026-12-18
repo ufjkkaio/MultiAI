@@ -85,6 +85,7 @@ async function incrementDeviceFree(deviceId, allowance) {
 module.exports = {
   getFreePeriod,
   readDeviceId,
+  isGuestUser,
   getDeviceFreeCount,
   incrementDeviceFree,
   consumeFreeMessage,

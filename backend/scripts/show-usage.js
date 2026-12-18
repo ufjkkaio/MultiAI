@@ -2,7 +2,7 @@
  * 今月の利用数（usage_counts）を表示する。
  * 使い方: cd backend && npm run show-usage
  */
-require('dotenv').config({ path: require('path').resolve(__dirname, '../secrets/.env') });
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../secrets/.env') });
 const { Pool } = require('pg');
 
 const period = `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, '0')}`;
