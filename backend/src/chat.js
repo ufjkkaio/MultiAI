@@ -63,6 +63,7 @@ async function callGeminiStream(modelId, messages, onText, systemContent, lastMe
     model: modelId,
     generationConfig: {
       thinkingConfig: { thinkingBudget: 0 },
+      maxOutputTokens: 1024,
     },
   });
   const basePrompt = messages.map((m) => {
@@ -224,7 +225,10 @@ function parseProviders(val) {
 async function completeOnce(providerId, modelId, prompt) {
   if (providerId === 'gemini') {
     if (!genAI) throw new Error('Gemini not configured');
-    const model = genAI.getGenerativeModel({ model: modelId });
+    const model = genAI.getGenerativeModel({
+      model: modelId,
+      generationConfig: { maxOutputTokens: 400 },
+    });
     const result = await model.generateContent(prompt);
     return result.response.text().trim();
   }

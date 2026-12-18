@@ -1,0 +1,253 @@
+{
+  "identifier" : "A1B2C3D4-E5F6-7890-ABCD-EF1234567890",
+  "type" : "com.apple.product-type.storekit",
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  },
+  "products" : [
+    {
+      "displayPrice" : "500",
+      "familyShareable" : false,
+      "internalID" : "2001",
+      "localizations" : [
+        { "description" : "5000トークン", "displayName" : "ライト", "locale" : "ja" },
+        { "description" : "5000 tokens", "displayName" : "Light", "locale" : "en" }
+      ],
+      "productID" : "multiAI.tokens.500",
+      "referenceName" : "Tokens 500",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "1500",
+      "familyShareable" : false,
+      "internalID" : "2002",
+      "localizations" : [
+        { "description" : "15750トークン", "displayName" : "ベーシック", "locale" : "ja" },
+        { "description" : "15750 tokens", "displayName" : "Basic", "locale" : "en" }
+      ],
+      "productID" : "multiAI.tokens.1500",
+      "referenceName" : "Tokens 1500",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "3000",
+      "familyShareable" : false,
+      "internalID" : "2003",
+      "localizations" : [
+        { "description" : "33000トークン", "displayName" : "スタンダード", "locale" : "ja" },
+        { "description" : "33000 tokens", "displayName" : "Standard", "locale" : "en" }
+      ],
+      "productID" : "multiAI.tokens.3000",
+      "referenceName" : "Tokens 3000",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "5000",
+      "familyShareable" : false,
+      "internalID" : "2004",
+      "localizations" : [
+        { "description" : "57500トークン", "displayName" : "プレミアム", "locale" : "ja" },
+        { "description" : "57500 tokens", "displayName" : "Premium", "locale" : "en" }
+      ],
+      "productID" : "multiAI.tokens.5000",
+      "referenceName" : "Tokens 5000",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "600",
+      "familyShareable" : false,
+      "internalID" : "2005",
+      "localizations" : [
+        { "description" : "広告を消して5500トークン", "displayName" : "広告を消す", "locale" : "ja" },
+        { "description" : "Remove ads and get 5500 tokens", "displayName" : "Remove ads", "locale" : "en" }
+      ],
+      "productID" : "multiAI.adfree",
+      "referenceName" : "Remove ads",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "2500",
+      "familyShareable" : false,
+      "groupNumber" : 1,
+      "internalID" : "1001",
+      "localizations" : [
+        {
+          "description" : "ChatGPTとGeminiに同時質問。実質無制限。",
+          "displayName" : "MultiAI プレミアム（1ヶ月）",
+          "locale" : "ja"
+        },
+        {
+          "description" : "Ask ChatGPT and Gemini at once. Almost unlimited.",
+          "displayName" : "MultiAI Premium (Monthly)",
+          "locale" : "en"
+        }
+      ],
+      "productID" : "multiAI.MultiAI.monthly",
+      "referenceName" : "MultiAI Premium Monthly",
+      "subscriptionGroupID" : "21400001",
+      "type" : "RecurringSubscription",
+      "subscription" : {
+        "adHocOffers" : [],
+        "groupLevel" : 1,
+        "introductoryOffer" : null,
+        "subscriptionPeriod" : "P1M"
+      }
+    },
+    {
+      "displayPrice" : "6780",
+      "familyShareable" : false,
+      "groupNumber" : 1,
+      "internalID" : "1002",
+      "localizations" : [
+        {
+          "description" : "ChatGPTとGeminiに同時質問。実質無制限。3ヶ月分。",
+          "displayName" : "MultiAI プレミアム（3ヶ月）",
+          "locale" : "ja"
+        },
+        {
+          "description" : "Ask ChatGPT and Gemini at once. Almost unlimited. 3 months.",
+          "displayName" : "MultiAI Premium (3 Months)",
+          "locale" : "en"
+        }
+      ],
+      "productID" : "multiAI.MultiAI.quarterly",
+      "referenceName" : "MultiAI Premium Quarterly",
+      "subscriptionGroupID" : "21400001",
+      "type" : "RecurringSubscription",
+      "subscription" : {
+        "adHocOffers" : [],
+        "groupLevel" : 2,
+        "introductoryOffer" : null,
+        "subscriptionPeriod" : "P3M"
+      }
+    },
+    {
+      "displayPrice" : "12800",
+      "familyShareable" : false,
+      "groupNumber" : 1,
+      "internalID" : "1003",
+      "localizations" : [
+        {
+          "description" : "ChatGPTとGeminiに同時質問。実質無制限。6ヶ月分。",
+          "displayName" : "MultiAI プレミアム（6ヶ月）",
+          "locale" : "ja"
+        },
+        {
+          "description" : "Ask ChatGPT and Gemini at once. Almost unlimited. 6 months.",
+          "displayName" : "MultiAI Premium (6 Months)",
+          "locale" : "en"
+        }
+      ],
+      "productID" : "multiAI.MultiAI.semiannual",
+      "referenceName" : "MultiAI Premium Semiannual",
+      "subscriptionGroupID" : "21400001",
+      "type" : "RecurringSubscription",
+      "subscription" : {
+        "adHocOffers" : [],
+        "groupLevel" : 3,
+        "introductoryOffer" : null,
+        "subscriptionPeriod" : "P6M"
+      }
+    },
+    {
+      "displayPrice" : "22400",
+      "familyShareable" : false,
+      "groupNumber" : 1,
+      "internalID" : "1004",
+      "localizations" : [
+        {
+          "description" : "ChatGPTとGeminiに同時質問。実質無制限。1年分。",
+          "displayName" : "MultiAI プレミアム（1年）",
+          "locale" : "ja"
+        },
+        {
+          "description" : "Ask ChatGPT and Gemini at once. Almost unlimited. 1 year.",
+          "displayName" : "MultiAI Premium (Yearly)",
+          "locale" : "en"
+        }
+      ],
+      "productID" : "multiAI.MultiAI.yearly",
+      "referenceName" : "MultiAI Premium Yearly",
+      "subscriptionGroupID" : "21400001",
+      "type" : "RecurringSubscription",
+      "subscription" : {
+        "adHocOffers" : [],
+        "groupLevel" : 4,
+        "introductoryOffer" : null,
+        "subscriptionPeriod" : "P1Y"
+      }
+    }
+  ],
+  "subscriptionGroups" : [
+    {
+      "id" : "21400001",
+      "localizations" : [
+        {
+          "displayName" : "MultiAI プレミアム",
+          "locale" : "ja"
+        },
+        {
+          "displayName" : "MultiAI Premium",
+          "locale" : "en"
+        }
+      ],
+      "name" : "MultiAI Premium"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6745430685",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "ja",
+    "_storefront" : "JPN",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ],
+    "_timeRate" : 6
+  }
+}

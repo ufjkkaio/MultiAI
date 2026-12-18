@@ -15,6 +15,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "@apple/app-store-server-library": "^3.1.0",
     "@google/generative-ai": "^0.24.1",
     "apple-signin-auth": "^1.7.0",
     "compression": "^1.7.4",

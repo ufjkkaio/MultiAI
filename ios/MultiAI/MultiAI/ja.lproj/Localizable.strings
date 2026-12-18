@@ -1,0 +1,157 @@
+/* Agreement */
+"agreement.title" = "利用規約とプライバシーポリシー";
+"agreement.subtitle" = "続行する前に、以下の内容に同意してください";
+"agreement.terms" = "利用規約";
+"agreement.privacy" = "プライバシーポリシー";
+"agreement.third_party_disclosure" = "あなたのメッセージ、写真、添付ファイルは、AI応答を生成するために OpenAI（ChatGPT）、Google（Gemini）、Anthropic（Claude）、xAI（Grok）に送信されます。パーソナライズ設定を有効にしている場合は、その内容も送信されます。下記に同意いただくことで、このデータ送信に同意したものとみなします。";
+"agreement.agree_label" = "利用規約・プライバシーポリシーおよび上記の第三者AIへのデータ送信に同意する";
+"agreement.continue_btn" = "同意して続ける";
+
+/* Auth */
+"auth.tagline" = "最大4モデルと同時にチャット可能です。";
+"auth.guest_history_warning" = "ログインすると、いまのゲストとしてのチャット履歴は削除され、元に戻せません。";
+
+/* Menu */
+"menu.section" = "メニュー";
+"menu.account" = "アカウント";
+"menu.premium" = "プレミアム会員";
+"menu.free_plan" = "無料プラン";
+"menu.free_remaining" = "今日あと%d通無料";
+"menu.personalize" = "パーソナライズ";
+"menu.appearance" = "外観";
+"menu.subscription" = "サブスクリプション";
+"menu.manage_subscription" = "サブスクリプション";
+"menu.terms" = "利用規約";
+"menu.privacy" = "プライバシーポリシー";
+"menu.delete_account" = "アカウントを削除";
+"menu.delete_account_title" = "アカウントを削除";
+"menu.delete_account_message" = "アカウントと関連データを削除します。この操作は元に戻せません。よろしいですか？";
+"menu.delete_account_confirm" = "削除する";
+"menu.logout" = "ログアウト";
+"menu.login" = "Appleでサインイン";
+"menu.nav_title" = "メニュー";
+
+/* Theme */
+"theme.light" = "ライト";
+"theme.dark" = "ダーク";
+
+/* Main / Chat list */
+"chat.tab_title" = "チャット";
+"chat.empty_title" = "チャットルームがありません";
+"chat.empty_subtitle" = "最大4モデルと同時にチャット可能です。";
+"chat.created_on" = "作成日： %@";
+"chat.delete" = "削除";
+"chat.delete_room_title" = "ルームを削除";
+"chat.delete_room_message" = "このルームと会話履歴は削除され、復元できません。よろしいですか？";
+"search.placeholder" = "メッセージを検索";
+"search.no_results" = "該当するメッセージがありません";
+"search.nav_title" = "メッセージ検索";
+
+/* Chat view */
+"chat.input_placeholder" = "メッセージを入力...";
+"chat.copied" = "コピーしました";
+"chat.ai_disclaimer" = "※AIは間違えることがあります";
+"chat.providers_both" = "両方（ChatGPT + Gemini）";
+"chat.providers_openai" = "ChatGPT のみ";
+"chat.providers_gemini" = "Gemini のみ";
+"chat.room_name" = "ルーム名";
+"chat.edit_room_title" = "ルーム名を編集";
+"chat.new_room_title" = "新しいルーム";
+"chat.create" = "作成";
+"chat.create_failed" = "ルームを作成できませんでした。通信状況を確認して、もう一度お試しください。";
+"chat.save" = "保存";
+"chat.processing_format" = "画像・ファイルを処理中... (%d/%d 完了)";
+"chat.typing" = "入力中...";
+"chat.file" = "ファイル";
+"chat.attachment_only" = "(添付のみ)";
+"personalize.nav_title" = "パーソナライズ";
+"personalize.profile_placeholder" = "例: 21歳、学生です";
+"personalize.response_placeholder" = "例: 教師として、わかりやすく返答してください";
+"error.save_failed" = "保存に失敗しました";
+
+/* Errors */
+"error.auth_failed" = "認証情報を取得できませんでした";
+"error.login_failed" = "ログインに失敗しました";
+"error.guest_session" = "ゲストセッションの発行に失敗しました";
+"error.guest_id" = "ゲストIDの作成に失敗しました";
+"error.history_load_failed" = "履歴の読み込みに失敗しました";
+"error.send_prepare_failed" = "送信の準備に失敗しました";
+"error.file_type_unsupported" = "添付できるのは画像、PDF、テキストファイルです。";
+"error.coded" = "エラーが発生しました（%@）。再度お試しください";
+"error.e04" = "トークンが不足しています。トークンを購入してください";
+"error.monthly_limit" = "今月の利用上限に達しました";
+"error.send_failed" = "送信に失敗しました";
+"error.send_partial" = "メッセージは送信されましたが、返信の取得中に接続が切れました。一覧を再読み込みしました。";
+"error.stream_failed" = "ストリームの取得に失敗しました";
+"error.products_failed" = "商品の読み込みに失敗しました。しばらくしてからお試しください";
+"error.products_load_failed" = "商品の読み込みに失敗しました";
+"error.purchase_pending" = "購入が保留中です。保護者承認などをご確認ください。";
+"error.purchase_failed" = "購入に失敗しました";
+"error.restore_none" = "復元できる購入がありません";
+"error.restore_failed" = "復元に失敗しました";
+"error.delete_account_failed" = "アカウント削除に失敗しました。時間をおいて再度お試しください。";
+
+/* Paywall */
+"paywall.title" = "トークンを購入";
+"paywall.subtitle" = "必要な分だけAIが使えます";
+"paywall.balance_note" = "買ったトークンは同じアカウントなら別の端末でも使えます。期限はありません。";
+"paywall.pack_tokens" = "%dトークン";
+"paywall.no_ads" = "広告は表示されます。";
+"menu.tokens_remaining" = "残り %d トークン";
+"menu.buy_tokens" = "トークンを買う";
+"chat.token_cost" = "この送信で %d トークン";
+"chat.model_none" = "使わない";
+"error.insufficient_tokens" = "トークンが不足しています。トークンを購入してください";
+"error.model_requires_purchase" = "このモデルはトークンの購入が必要です。";
+"chat.providers_limit" = "無料では同時に2つまで選べます。";
+"error.daily_limit" = "今日の利用上限に達しました。";
+"chat.provider_grok" = "Grok";
+"chat.provider_claude" = "Claude";
+"paywall.per_month" = "/ 月";
+"paywall.per_month_short" = "/月";
+"paywall.per_year" = "/ 年";
+"paywall.total_price" = "合計 %@";
+"paywall.equiv_per_month" = "月換算 約 %@%@";
+"paywall.save_percent" = "%d%%オフ";
+"paywall.plan.light" = "ライト";
+"paywall.plan.basic" = "ベーシック";
+"paywall.plan.standard" = "スタンダード";
+"paywall.plan.premium" = "プレミアム";
+"paywall.badge.recommended" = "おすすめ";
+"paywall.badge.best_value" = "最もお得";
+"paywall.tokens_unit" = "トークン";
+"paywall.model_uses" = "%@ 約%@回分";
+"paywall.base_price" = "基準価格";
+"paywall.adfree_title" = "広告非表示(永久)";
+"paywall.adfree_tokens" = "＋%@トークン";
+"paywall.first_time" = "初回限定";
+"paywall.adfree_owned" = "広告は非表示になっています";
+"paywall.plan_1month" = "1ヶ月";
+"paywall.plan_3months" = "3ヶ月";
+"paywall.plan_6months" = "6ヶ月";
+"paywall.plan_12months" = "1年";
+"paywall.purchase" = "購入する";
+"paywall.restore" = "購入を復元";
+"paywall.offer_code" = "オファーコードを入力";
+
+/* Subscription Status */
+"subscription_status.nav_title" = "サブスクリプション";
+"subscription_status.current_plan" = "現在のプラン";
+"subscription_status.renewal_date" = "次回更新日";
+"subscription_status.status" = "ステータス";
+"subscription_status.active" = "有効";
+"subscription_status.manage" = "サブスクリプションを管理";
+"subscription_status.manage_footer" = "プランの変更・解約は、Apple IDのサブスクリプション設定から行えます。";
+"subscription_status.unknown_plan" = "プレミアム";
+
+/* Common */
+"common.cancel" = "キャンセル";
+"common.close" = "閉じる";
+"common.search" = "検索";
+"common.error" = "エラー";
+
+/* Personalize */
+"personalize.profile" = "プロフィール";
+"personalize.profile_hint" = "年齢・職業など、AI に伝えておきたいことを入力します。";
+"personalize.response_style" = "返答スタイル";
+"personalize.response_style_hint" = "どのようなトーンや立場で返答してほしいかを入力します。";

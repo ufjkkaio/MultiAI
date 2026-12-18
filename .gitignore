@@ -21,6 +21,8 @@ DerivedData/
 *.xcuserstate
 *.xcworkspace
 !default.xcworkspace
+xcuserdata/
+ios/MultiAI/Developer.xcconfig
 
 # macOS
 .DS_Store
