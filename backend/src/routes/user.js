@@ -40,6 +40,29 @@ router.patch('/preferences', async (req, res) => {
   }
 });
 
+/**
+ * ゲストのチャットだけ消す。利用者レコードと無料回数は残す。
+ * 利用者ごと消すと、同じゲストIDで作り直したときに無料5通が戻る。
+ */
+router.delete('/guest-chats', async (req, res) => {
+  try {
+    const userRow = await query(
+      'SELECT apple_user_id FROM users WHERE id = $1',
+      [req.userId]
+    );
+    if (userRow.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+    const appleUserId = String(userRow.rows[0].apple_user_id ?? '');
+    if (!appleUserId.startsWith('guest-')) {
+      return res.status(403).json({ error: 'Only guest chats can be cleared this way' });
+    }
+    await query('DELETE FROM rooms WHERE user_id = $1', [req.userId]);
+    res.status(204).send();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to delete guest chats' });
+  }
+});
+
 /** アカウント削除（ユーザー配下データを含め完全削除） */
 router.delete('/account', async (req, res) => {
   try {

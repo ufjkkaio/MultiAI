@@ -2,60 +2,101 @@ const express = require('express');
 const pdfParse = require('pdf-parse');
 const sharp = require('sharp');
 const { query } = require('../db');
-const { getResponsesStreamingRealtime, parseProviders, callGeminiWithModel, buildSystemContent } = require('../chat');
+const { getResponsesStreamingRealtime, parseProviders, summarizeText } = require('../chat');
 const config = require('../config');
 const { authMiddleware } = require('../auth');
+const { isDeveloperRequest } = require('../developer');
+const { resolveSelection, consumeTokens, hasPurchased, readDeviceId } = require('../tokens');
 
 const router = express.Router();
 router.use(authMiddleware);
 
-function getCurrentPeriod() {
-  const now = new Date();
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+router.get('/providers', (req, res) => {
+  res.json(config.listProviders());
+});
+
+function storedModels(raw) {
+  if (!raw || typeof raw !== 'string') return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (_) {
+    return {};
+  }
 }
 
-async function checkSubscription(userId) {
-  const r = await query(
-    'SELECT is_active FROM subscription_status WHERE user_id = $1',
-    [userId]
-  );
-  return r.rows[0]?.is_active === true;
+function roomJson(row) {
+  const createdAt = row.created_at instanceof Date ? row.created_at.toISOString() : (row.created_at ?? null);
+  const selectedModels = storedModels(row.selected_models);
+  const fromModels = Object.keys(selectedModels);
+  return {
+    id: row.id,
+    name: row.name ?? '',
+    selected_providers: fromModels.length > 0 ? fromModels : parseProviders(row.selected_providers),
+    selected_models: selectedModels,
+    created_at: createdAt,
+  };
 }
 
-/** 現在の利用数を取得 */
-async function getCurrentUsage(userId) {
-  const period = getCurrentPeriod();
-  const r = await query(
-    'SELECT count FROM usage_counts WHERE user_id = $1 AND period = $2',
-    [userId, period]
-  );
-  return (r.rows[0]?.count ?? 0) | 0;
-}
-
-/** 利用数を1増やし、増やした後の値を返す（上限チェック通過後にのみ呼ぶ） */
-async function incrementUsage(userId) {
-  const period = getCurrentPeriod();
-  const r = await query(
-    'INSERT INTO usage_counts (user_id, period, count) VALUES ($1, $2, 1) ON CONFLICT (user_id, period) DO UPDATE SET count = usage_counts.count + 1 RETURNING count',
-    [userId, period]
-  );
-  return r.rows[0].count;
+async function maybeUpdateSummary(roomId) {
+  try {
+    const countR = await query('SELECT COUNT(*)::int AS n FROM messages WHERE room_id = $1', [roomId]);
+    const total = countR.rows[0]?.n || 0;
+    const room = await query(
+      'SELECT summary, summary_covered_count FROM rooms WHERE id = $1',
+      [roomId]
+    );
+    let summary = room.rows[0]?.summary || '';
+    let covered = room.rows[0]?.summary_covered_count || 0;
+    const older = Math.max(0, total - config.recentMessageCount);
+    if (older - covered >= config.summaryBatchSize) {
+      const batch = await query(
+        `SELECT role, content FROM messages WHERE room_id = $1 ORDER BY created_at ASC OFFSET $2 LIMIT $3`,
+        [roomId, covered, config.summaryBatchSize]
+      );
+      const transcript = batch.rows.map((row) => `${row.role}: ${row.content}`).join('\n');
+      const source = (summary ? `Previous summary:\n${summary}\n\nNew messages:\n` : '') + transcript;
+      const next = await summarizeText(source);
+      if (next) {
+        covered += batch.rows.length;
+        summary = next;
+        await query(
+          'UPDATE rooms SET summary = $2, summary_covered_count = $3, summary_updated_at = NOW() WHERE id = $1',
+          [roomId, summary, covered]
+        );
+      }
+    }
+    return summary;
+  } catch (err) {
+    console.error('summary:', err?.message || err);
+    return '';
+  }
 }
 
 router.get('/rooms', async (req, res) => {
   try {
-    const r = await query(
-      `SELECT r.id, r.name, COALESCE(r.selected_providers, '["openai","gemini"]') AS selected_providers, r.created_at
-       FROM rooms r
-       WHERE r.user_id = $1
-       ORDER BY (SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id) DESC NULLS LAST, r.created_at DESC`,
-      [req.userId]
-    );
-    const rooms = r.rows.map((row) => ({
-      ...row,
-      selected_providers: parseProviders(row.selected_providers),
-    }));
-    res.json({ rooms });
+    let rows;
+    try {
+      const r = await query(
+        `SELECT r.id, r.name, COALESCE(r.selected_providers, '["openai","gemini"]') AS selected_providers, COALESCE(r.selected_models, '') AS selected_models, r.created_at
+         FROM rooms r
+         WHERE r.user_id = $1
+         ORDER BY (SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id) DESC NULLS LAST, r.created_at DESC`,
+        [req.userId]
+      );
+      rows = r.rows;
+    } catch (err) {
+      if (err?.code !== '42703') throw err;
+      const r = await query(
+        `SELECT r.id, r.name, r.created_at
+         FROM rooms r
+         WHERE r.user_id = $1
+         ORDER BY (SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id) DESC NULLS LAST, r.created_at DESC`,
+        [req.userId]
+      );
+      rows = r.rows;
+    }
+    res.json({ rooms: rows.map(roomJson) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to list rooms' });
@@ -104,12 +145,29 @@ router.get('/search', async (req, res) => {
 router.post('/rooms', async (req, res) => {
   try {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-    const r = await query(
-      'INSERT INTO rooms (user_id, name) VALUES ($1, $2) RETURNING id, name, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers, created_at',
-      [req.userId, name || '']
-    );
-    const row = r.rows[0];
-    res.status(201).json({ ...row, selected_providers: parseProviders(row.selected_providers) });
+    let row;
+    try {
+      const r = await query(
+        'INSERT INTO rooms (user_id, name) VALUES ($1, $2) RETURNING id, name, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers, COALESCE(selected_models, \'\') AS selected_models, created_at',
+        [req.userId, name || '']
+      );
+      row = r.rows[0];
+    } catch (err) {
+      // 古いDBに selected_providers 列が無い場合でもルーム作成自体は通す
+      if (err?.code !== '42703') throw err;
+      const r = await query(
+        'INSERT INTO rooms (user_id, name) VALUES ($1, $2) RETURNING id, name, created_at',
+        [req.userId, name || '']
+      );
+      row = r.rows[0];
+    }
+    const createdAt = row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at;
+    res.status(201).json({
+      id: row.id,
+      name: row.name ?? '',
+      selected_providers: parseProviders(row.selected_providers),
+      created_at: createdAt ?? null,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to create room' });
@@ -134,26 +192,43 @@ router.patch('/rooms/:roomId', async (req, res) => {
       updates.push(`name = $${idx++}`);
       values.push(name);
     }
-    if (selectedProviders !== undefined) {
+    const selectedModels = req.body?.selected_models;
+    if (selectedModels !== undefined) {
+      const developer = await isDeveloperRequest(req);
+      const purchased = developer || await hasPurchased(req.userId);
+      const selection = resolveSelection(selectedModels, { hasPurchased: purchased, developer });
+      const map = {};
+      for (const item of selection) map[item.providerId] = item.modelId;
+      updates.push(`selected_models = $${idx++}`);
+      values.push(JSON.stringify(map));
+      updates.push(`selected_providers = $${idx++}`);
+      values.push(JSON.stringify(selection.map((item) => item.providerId)));
+    } else if (selectedProviders !== undefined) {
       const arr = Array.isArray(selectedProviders)
         ? selectedProviders
         : parseProviders(selectedProviders);
-      const valid = arr.filter((p) => p === 'openai' || p === 'gemini');
+      const developer = await isDeveloperRequest(req);
+      const purchased = developer || await hasPurchased(req.userId);
+      const selection = resolveSelection(arr, { hasPurchased: purchased, developer });
+      const map = {};
+      for (const item of selection) map[item.providerId] = item.modelId;
+      updates.push(`selected_models = $${idx++}`);
+      values.push(JSON.stringify(map));
       updates.push(`selected_providers = $${idx++}`);
-      values.push(JSON.stringify(valid.length > 0 ? valid : ['openai', 'gemini']));
+      values.push(JSON.stringify(selection.map((item) => item.providerId)));
     }
     if (updates.length === 0) {
-      const r = await query('SELECT id, name, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers, created_at FROM rooms WHERE id = $1', [roomId]);
+      const r = await query('SELECT id, name, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers, COALESCE(selected_models, \'\') AS selected_models, created_at FROM rooms WHERE id = $1', [roomId]);
       const row = r.rows[0];
-      return res.json({ ...row, selected_providers: parseProviders(row.selected_providers) });
+      return res.json(roomJson(row));
     }
     values.push(roomId);
     const r = await query(
-      `UPDATE rooms SET ${updates.join(', ')} WHERE id = $${idx} RETURNING id, name, COALESCE(selected_providers, '["openai","gemini"]') AS selected_providers, created_at`,
+      `UPDATE rooms SET ${updates.join(', ')} WHERE id = $${idx} RETURNING id, name, COALESCE(selected_providers, '["openai","gemini"]') AS selected_providers, COALESCE(selected_models, '') AS selected_models, created_at`,
       values
     );
     const row = r.rows[0];
-    res.json({ ...row, selected_providers: parseProviders(row.selected_providers) });
+    res.json(roomJson(row));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to update room' });
@@ -231,6 +306,22 @@ router.get('/rooms/:roomId/messages', async (req, res) => {
 // プロキシ/Node のバッファを超えるよう、chunk 送信後にパディングを足して送信を促す（同時に届く現象の緩和）
 const SSE_CHUNK_PADDING = 4096;
 
+function classifyApiError(error) {
+  const text = String(error?.message || error || '');
+  console.error('provider error:', text);
+  if (/timeout|timed out|etimedout|deadline exceeded/i.test(text)) return 'E01';
+  if (/rate limit|too many requests|\b429\b|resource exhausted|resource_exhausted/i.test(text)) return 'E02';
+  if (/api[_ ]?key|invalid[_ ]?key|incorrect api key|unauthorized|\b401\b|authentication|permission denied|x-api-key/i.test(text)) return 'E05';
+  if (/payment required|prepayment credits|credits are depleted|billing|quota|depleted|not available|unavailable|no longer available|disabled|invalid model|model_not_found|\b404\b|not found/i.test(text)) return 'E03';
+  return 'E99';
+}
+
+function providerErrorEvent(provider, error) {
+  const event = { errorCode: classifyApiError(error) };
+  if (provider) event.provider = provider;
+  return event;
+}
+
 function sendSSE(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   if (typeof res.flush === 'function') res.flush();
@@ -294,6 +385,12 @@ async function buildFileTextSuffix(files) {
   return parts.join('');
 }
 
+function textForModel(text, hasImages) {
+  const trimmed = String(text || '').trim();
+  if (trimmed) return trimmed;
+  return hasImages ? '（写真）' : '';
+}
+
 function parseAttachments(body) {
   const { attachments: attachmentsRaw, image_base64: imageBase64Raw, image_media_type: imageMediaTypeRaw } = body;
   if (Array.isArray(attachmentsRaw) && attachmentsRaw.length > 0) {
@@ -349,74 +446,59 @@ router.post('/rooms/:roomId/messages', async (req, res) => {
   try {
     const { roomId } = req.params;
     const { content, providers: bodyProviders } = req.body;
-    if (!content || typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'content required' });
-    }
     const attachmentsList = parseAttachments(req.body);
     const fileList = parseFiles(req.body);
     const mergedAttachments = [
       ...attachmentsList.map((a) => ({ base64: a.base64, media_type: a.media_type })),
       ...fileList.map((f) => ({ base64: f.base64, media_type: f.media_type, filename: f.filename })),
     ];
+    const rawContent = typeof content === 'string' ? content.trim() : '';
+    if (!rawContent && mergedAttachments.length === 0) {
+      return res.status(400).json({ error: 'content required' });
+    }
 
     const roomCheck = await query(
-      'SELECT id, COALESCE(selected_providers, \'["openai","gemini"]\') AS selected_providers FROM rooms WHERE id = $1 AND user_id = $2',
+      `SELECT id, COALESCE(selected_providers, '["openai","gemini"]') AS selected_providers,
+              COALESCE(selected_models, '') AS selected_models
+       FROM rooms WHERE id = $1 AND user_id = $2`,
       [roomId, req.userId]
     );
     if (roomCheck.rows.length === 0) return res.status(404).json({ error: 'Room not found' });
 
-    const providers = Array.isArray(bodyProviders) && bodyProviders.length > 0
-      ? bodyProviders.filter((p) => p === 'openai' || p === 'gemini')
-      : parseProviders(roomCheck.rows[0].selected_providers);
-
-    const subscribed = await checkSubscription(req.userId);
-
-    if (!subscribed) {
-      if (mergedAttachments.length > 0) {
-        return res.status(403).json({
-          error: 'Attachments require subscription.',
-          code: 'ATTACHMENT_REQUIRED_SUBSCRIPTION',
-        });
+    const developer = await isDeveloperRequest(req);
+    const purchased = developer || await hasPurchased(req.userId);
+    const explicit = req.body?.models
+      || (Array.isArray(bodyProviders) && bodyProviders.length > 0 ? bodyProviders : null);
+    const stored = storedModels(roomCheck.rows[0].selected_models);
+    const requested = explicit || (Object.keys(stored).length > 0 ? stored : parseProviders(roomCheck.rows[0].selected_providers));
+    let selection;
+    try {
+      selection = resolveSelection(requested, { hasPurchased: purchased, developer });
+    } catch (err) {
+      if (err.code === 'MODEL_REQUIRES_PURCHASE') {
+        return res.status(403).json({ code: err.code });
       }
-      if (config.freeMessageAllowance <= 0) {
-        return res.status(403).json({
-          error: 'Free allowance used. Subscription required.',
-          code: 'SUBSCRIPTION_REQUIRED',
-        });
-      }
-
-      // 無料枠の増加はアトミックにして、同時リクエストでも上限超過しにくくする
-      const period = getCurrentPeriod();
-      const inc = await query(
-        `INSERT INTO usage_counts (user_id, period, count)
-         VALUES ($1, $2, 1)
-         ON CONFLICT (user_id, period) DO UPDATE
-         SET count = usage_counts.count + 1
-         WHERE usage_counts.count < $3
-         RETURNING count`,
-        [req.userId, period, config.freeMessageAllowance]
-      );
-
-      if (inc.rowCount === 0) {
-        return res.status(403).json({
-          error: 'Free allowance used. Subscription required.',
-          code: 'SUBSCRIPTION_REQUIRED',
-        });
-      }
-    } else {
-      const count = await getCurrentUsage(req.userId);
-      if (count >= config.monthlyMessageLimit) {
-        return res.status(429).json({
-          error: 'Monthly limit reached',
-          code: 'MONTHLY_LIMIT_REACHED',
-        });
-      }
-
-      await incrementUsage(req.userId);
+      throw err;
     }
 
-    // 会話履歴: 直近 N 件を取得（古い順でAPIに渡す）。件数は config.chatHistoryLimit でコストと文脈のバランスを調整
-    const historyLimit = config.chatHistoryLimit;
+    if (!developer) {
+      const attachmentTokens = mergedAttachments.length > 0 ? config.ATTACHMENT_SEND_TOKENS : 0;
+      const tokens = selection.reduce((sum, item) => sum + item.tokens, 0) + attachmentTokens;
+      try {
+        await consumeTokens({
+          userId: req.userId,
+          deviceId: readDeviceId(req),
+          tokens,
+        });
+      } catch (err) {
+        if (err.code === 'INSUFFICIENT_TOKENS') {
+          return res.status(403).json({ errorCode: 'E04', code: 'INSUFFICIENT_TOKENS' });
+        }
+        throw err;
+      }
+    }
+
+    const historyLimit = Math.max(0, config.recentMessageCount - 1);
     const hist = await query(
       `SELECT role, provider, content FROM (
         SELECT role, provider, content, created_at FROM messages
@@ -442,7 +524,7 @@ router.post('/rooms/:roomId/messages', async (req, res) => {
     const attachmentsJson = mergedAttachments.length > 0 ? JSON.stringify(mergedAttachments) : null;
     const insertResult = await query(
       'INSERT INTO messages (room_id, role, content, attachments) VALUES ($1, $2, $3, $4::jsonb) RETURNING id, role, content, attachments, created_at',
-      [roomId, 'user', content.trim(), attachmentsJson]
+      [roomId, 'user', rawContent, attachmentsJson]
     );
     const userMessageRow = insertResult.rows[0];
     const attachmentsForClient = userMessageRow.attachments || [];
@@ -482,23 +564,24 @@ router.post('/rooms/:roomId/messages', async (req, res) => {
       } catch (_) {}
     }, 12000);
 
-    const contentForAI = content.trim() + (await buildFileTextSuffix(fileList));
+    const contentForAI = textForModel(rawContent + (await buildFileTextSuffix(fileList)), attachmentsList.length > 0);
     const hasAttachments = attachmentsList.length > 0 || fileList.length > 0;
     const imagesForAI = await resizeImagesForAI(attachmentsList);
+    const summary = await maybeUpdateSummary(roomId);
     await getResponsesStreamingRealtime(contentForAI, history, {
-      providers,
+      selections: selection,
+      summary,
       profile,
       responseStyle,
       images: imagesForAI,
       timeoutMs: hasAttachments ? 90000 : undefined,
       onChunk: (provider, delta) => {
         clearInterval(heartbeatId);
-        if (delta === 'openai' || delta === 'gemini') return; // プロバイダー名だけのチャンクは送らない
         sendSSE(res, 'chunk', { provider, delta });
       },
       onDone: async (provider, content, error) => {
         if (error) {
-          sendSSE(res, 'error', { provider, error });
+          sendSSE(res, 'error', providerErrorEvent(provider, error));
           return;
         }
         if (content) {
@@ -520,7 +603,7 @@ router.post('/rooms/:roomId/messages', async (req, res) => {
     if (!res.headersSent) {
       res.status(500).json({ error: 'Failed to send message' });
     } else {
-      sendSSE(res, 'error', { error: err.message });
+      sendSSE(res, 'error', providerErrorEvent(null, err));
       sendSSE(res, 'done', {}); // クライアントが loadMessages できるよう必ず送る
       res.end();
     }
@@ -533,8 +616,22 @@ router.get('/rooms/:roomId/messages/stream', async (req, res) => {
     const { roomId } = req.params;
     const messageId = req.query.message_id;
     const provider = (req.query.provider || '').toLowerCase();
-    if (!messageId || typeof messageId !== 'string' || !['openai', 'gemini'].includes(provider)) {
-      return res.status(400).json({ error: 'message_id and provider (openai or gemini) required' });
+    const developer = await isDeveloperRequest(req);
+    const purchased = developer || await hasPurchased(req.userId);
+    let selection;
+    try {
+      selection = resolveSelection(
+        [{ providerId: provider, modelId: req.query.model || null }],
+        { hasPurchased: purchased, developer }
+      );
+    } catch (err) {
+      if (err.code === 'MODEL_REQUIRES_PURCHASE') {
+        return res.status(403).json({ code: err.code });
+      }
+      throw err;
+    }
+    if (!messageId || typeof messageId !== 'string' || selection[0].providerId !== (provider === 'xai' ? 'grok' : provider === 'anthropic' ? 'claude' : provider)) {
+      return res.status(400).json({ error: 'message_id and a valid provider are required' });
     }
 
     const roomCheck = await query(
@@ -551,7 +648,7 @@ router.get('/rooms/:roomId/messages/stream', async (req, res) => {
     const msg = msgRows.rows[0];
 
     // 対象ユーザーメッセージより前の直近 N 件（config.chatHistoryLimit）
-    const historyLimit = config.chatHistoryLimit;
+    const historyLimit = Math.max(0, config.recentMessageCount - 1);
     const hist = await query(
       `SELECT role, content FROM (
         SELECT role, content, created_at FROM messages
@@ -576,7 +673,7 @@ router.get('/rooms/:roomId/messages/stream', async (req, res) => {
           .map((a) => ({ base64: a.base64, media_type: a.media_type, filename: a.filename || 'file' }))
       : [];
 
-    const contentForAI = (msg.content || '').trim() + (await buildFileTextSuffix(fileList));
+    const contentForAI = textForModel((msg.content || '').trim() + (await buildFileTextSuffix(fileList)), imageList.length > 0);
     const imagesForAI = await resizeImagesForAI(imageList);
 
     let profile = '';
@@ -596,18 +693,17 @@ router.get('/rooms/:roomId/messages/stream', async (req, res) => {
 
     const hasAttachments = imageList.length > 0 || fileList.length > 0;
     await getResponsesStreamingRealtime(contentForAI, history, {
-      providers: [provider],
+      selections: selection,
       profile,
       responseStyle,
       images: imagesForAI,
       timeoutMs: hasAttachments ? 90000 : undefined,
       onChunk: (p, delta) => {
-        if (delta === 'openai' || delta === 'gemini') return;
         sendSSE(res, 'chunk', { provider: p, delta });
       },
       onDone: async (p, content, error) => {
         if (error) {
-          sendSSE(res, 'error', { provider: p, error });
+          sendSSE(res, 'error', providerErrorEvent(p, error));
           return;
         }
         if (content) {
@@ -627,88 +723,11 @@ router.get('/rooms/:roomId/messages/stream', async (req, res) => {
     if (!res.headersSent) {
       res.status(500).json({ error: 'Failed to send message' });
     } else {
-      sendSSE(res, 'error', { error: err.message });
+      sendSSE(res, 'error', providerErrorEvent(null, err));
       res.end();
     }
   }
 });
 
-/** Gemini の「さらに詳しく」: 標準モデルで再回答し、元の下に追加する */
-router.post('/rooms/:roomId/messages/expand', async (req, res) => {
-  try {
-    const { roomId } = req.params;
-    const { message_id: messageId } = req.body;
-    if (!messageId || typeof messageId !== 'string') {
-      return res.status(400).json({ error: 'message_id required' });
-    }
-
-    const roomCheck = await query(
-      'SELECT id FROM rooms WHERE id = $1 AND user_id = $2',
-      [roomId, req.userId]
-    );
-    if (roomCheck.rows.length === 0) return res.status(404).json({ error: 'Room not found' });
-
-    const subscribed = await checkSubscription(req.userId);
-    if (!subscribed) {
-      return res.status(403).json({ error: 'Subscription required', code: 'SUBSCRIPTION_REQUIRED' });
-    }
-
-    const msgRow = await query(
-      'SELECT id, role, provider, content FROM messages WHERE id = $1 AND room_id = $2',
-      [messageId, roomId]
-    );
-    if (msgRow.rows.length === 0) return res.status(404).json({ error: 'Message not found' });
-    const msg = msgRow.rows[0];
-    if (msg.role !== 'assistant' || msg.provider !== 'gemini') {
-      return res.status(400).json({ error: 'Only Gemini assistant messages can be expanded' });
-    }
-
-    const alreadyExpanded = await query(
-      'SELECT id FROM messages WHERE expanded_from_id = $1',
-      [messageId]
-    );
-    if (alreadyExpanded.rows.length > 0) {
-      return res.status(400).json({ error: 'Already expanded' });
-    }
-
-    const allBefore = await query(
-      `SELECT id, role, content, created_at FROM messages WHERE room_id = $1 AND created_at <= (SELECT created_at FROM messages WHERE id = $2) ORDER BY created_at ASC`,
-      [roomId, messageId]
-    );
-    const historyRows = allBefore.rows.filter((r) => r.id !== messageId);
-    const history = historyRows.map((r) => ({ role: r.role, content: r.content }));
-
-    let profile = '';
-    let responseStyle = '';
-    const prefs = await query('SELECT profile, response_style FROM user_preferences WHERE user_id = $1', [req.userId]);
-    if (prefs.rows.length > 0) {
-      profile = prefs.rows[0].profile || '';
-      responseStyle = prefs.rows[0].response_style || '';
-    }
-    const systemContent = buildSystemContent(profile, responseStyle);
-
-    const expandInstruction = `The user asked for more detail. Your previous brief response was:\n\n${msg.content}\n\nProvide a more detailed and thorough response in the same language.`;
-    const expandMessages = [...buildMessagesForExpand(history), { role: 'user', content: expandInstruction }];
-
-    const detailedContent = await callGeminiWithModel(expandMessages, config.gemini.modelStandard, systemContent);
-
-    const inserted = await query(
-      `INSERT INTO messages (room_id, role, provider, content, expanded_from_id) VALUES ($1, $2, $3, $4, $5) RETURNING id, role, provider, content, expanded_from_id, created_at`,
-      [roomId, 'assistant', 'gemini', detailedContent, messageId]
-    );
-
-    res.status(201).json(inserted.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message || 'Expand failed' });
-  }
-});
-
-function buildMessagesForExpand(history) {
-  return history.map((m) => ({
-    role: m.role === 'assistant' ? 'assistant' : 'user',
-    content: m.content,
-  }));
-}
 
 module.exports = router;

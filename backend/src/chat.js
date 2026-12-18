@@ -2,12 +2,21 @@ const OpenAI = require('openai').default;
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const config = require('./config');
 
-const openai = config.openai.apiKey
-  ? new OpenAI({ apiKey: config.openai.apiKey })
-  : null;
-const genAI = config.gemini.apiKey
-  ? new GoogleGenerativeAI(config.gemini.apiKey)
-  : null;
+const geminiProvider = config.providerById('gemini');
+const geminiKey = geminiProvider ? process.env[geminiProvider.apiKeyEnv] : '';
+const genAI = geminiKey ? new GoogleGenerativeAI(geminiKey) : null;
+
+function openAIClient(providerId) {
+  const provider = config.providerById(providerId);
+  const apiKey = provider ? process.env[provider.apiKeyEnv] : '';
+  if (!provider || !apiKey) return null;
+  const options = { apiKey };
+  if (provider.baseURL) options.baseURL = provider.baseURL;
+  if (provider.id === 'claude') {
+    options.defaultHeaders = { 'anthropic-version': '2023-06-01' };
+  }
+  return new OpenAI(options);
+}
 
 /**
  * 会話履歴を API 用の messages 配列に変換する。
@@ -47,60 +56,11 @@ function buildSystemContent(profile, responseStyle) {
   return base;
 }
 
-async function callOpenAI(messages) {
-  if (!openai) throw new Error('OpenAI not configured');
-  const response = await openai.chat.completions.create({
-    model: config.openai.model,
-    messages: [{ role: 'system', content: 'You are a helpful assistant in a group chat. Reply concisely in the same language as the user.' }, ...messages],
-    max_tokens: 1024,
-  });
-  return response.choices[0]?.message?.content?.trim() || '';
-}
-
-/** ストリーミング: チャンクごとに onChunk(provider, delta) を呼ぶ。完了時に fullContent を返す。
- *  messages の各要素の content は string または Vision 用の content parts 配列可。
- */
-async function callOpenAIStream(messages, onChunk, systemContent) {
-  if (!openai) throw new Error('OpenAI not configured');
-  const system = systemContent || 'You are a helpful assistant in a group chat. Reply concisely in the same language as the user.';
-  const stream = await openai.chat.completions.create({
-    model: config.openai.model,
-    messages: [{ role: 'system', content: system }, ...messages],
-    max_tokens: 1024,
-    stream: true,
-  });
-  let full = '';
-  for await (const chunk of stream) {
-    const delta = chunk.choices[0]?.delta?.content || '';
-    if (delta) {
-      full += delta;
-      onChunk('openai', delta);
-    }
-  }
-  return full.trim();
-}
-
-async function callGemini(messages) {
+/** Gemini のストリーミング。onText には増分テキストだけを渡す。 */
+async function callGeminiStream(modelId, messages, onText, systemContent, lastMessageImages = []) {
   if (!genAI) throw new Error('Gemini not configured');
   const model = genAI.getGenerativeModel({
-    model: config.gemini.model,
-    generationConfig: {
-      thinkingConfig: { thinkingBudget: 0 },  // Thinking モードを無効化
-    },
-  });
-  const prompt = messages.map((m) => `${m.role}: ${m.content}`).join('\n') + '\nassistant:';
-  const result = await model.generateContent(prompt);
-  const text = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return text?.trim() || '';
-}
-
-/** ストリーミング: チャンクごとに onChunk(provider, delta) を呼ぶ。完了時に fullContent を返す。
- *  lastMessageImages: { base64, mimeType }[] がある場合、最後の user メッセージに画像を添付（Vision）。
- */
-async function callGeminiStream(messages, onChunk, systemContent, lastMessageImages = []) {
-  if (!genAI) throw new Error('Gemini not configured');
-  const model = genAI.getGenerativeModel({
-    model: config.gemini.model,
+    model: modelId,
     generationConfig: {
       thinkingConfig: { thinkingBudget: 0 },
     },
@@ -138,25 +98,45 @@ async function callGeminiStream(messages, onChunk, systemContent, lastMessageIma
       delta = text;
       full += text;
     }
-    if (delta) onChunk('gemini', delta);
+    if (delta) onText(delta);
   }
   return full.trim();
 }
 
-/** 指定モデルで Gemini を呼ぶ（非ストリーミング）。expand「さらに詳しく」用 */
-async function callGeminiWithModel(messages, modelName, systemContent) {
-  if (!genAI) throw new Error('Gemini not configured');
-  const model = genAI.getGenerativeModel({
-    model: modelName || config.gemini.model,
-    generationConfig: {
-      thinkingConfig: { thinkingBudget: 0 },
-    },
+/**
+ * 1プロバイダーをストリーミングする。
+ * onChunk(providerId, delta)。Gemini 以外は OpenAI 互換 API。
+ */
+async function callProviderStream(providerId, modelId, messages, onChunk, systemContent, images) {
+  if (providerId === 'gemini') {
+    return callGeminiStream(
+      modelId,
+      messages,
+      (delta) => onChunk('gemini', delta),
+      systemContent,
+      images
+    );
+  }
+  const client = openAIClient(providerId);
+  if (!client) throw new Error(`${providerId} not configured`);
+  const system = systemContent || 'You are a helpful assistant in a group chat. Reply concisely in the same language as the user.';
+  const tokenLimit = providerId === 'openai'
+    ? { max_completion_tokens: 1024 }
+    : { max_tokens: 1024 };
+  const stream = await client.chat.completions.create({
+    model: modelId,
+    messages: [{ role: 'system', content: system }, ...messages],
+    ...tokenLimit,
+    stream: true,
   });
-  const basePrompt = messages.map((m) => `${m.role}: ${m.content}`).join('\n') + '\nassistant:';
-  const prompt = systemContent ? `System: ${systemContent}\n\n${basePrompt}` : basePrompt;
-  const result = await model.generateContent(prompt);
-  const text = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
-  return text?.trim() || '';
+  let full = '';
+  for await (const chunk of stream) {
+    const delta = chunk.choices?.[0]?.delta?.content || '';
+    if (!delta) continue;
+    full += delta;
+    onChunk(providerId, delta);
+  }
+  return full.trim();
 }
 
 function withTimeout(promise, ms, label) {
@@ -175,8 +155,8 @@ async function getResponses(userMessage, history) {
   const timeoutMs = parseInt(process.env.AI_TIMEOUT_MS || '30000', 10); // デフォルト 30 秒
 
   const [openaiResult, geminiResult] = await Promise.allSettled([
-    withTimeout(callOpenAI(nextMessages), timeoutMs, 'OpenAI'),
-    withTimeout(callGemini(nextMessages), timeoutMs, 'Gemini'),
+    withTimeout(callProviderStream('openai', config.lowerModel(config.providerById('openai')).id, nextMessages, () => {}, null, []), timeoutMs, 'OpenAI'),
+    withTimeout(callProviderStream('gemini', 'gemini-2.5-flash', nextMessages, () => {}, null, []), timeoutMs, 'Gemini'),
   ]);
 
   const openaiText = openaiResult.status === 'fulfilled' ? openaiResult.value : null;
@@ -210,12 +190,12 @@ async function getResponsesStreaming(userMessage, history, onResponse) {
     onResponse({ provider, content, error });
   };
 
-  const openaiPromise = withTimeout(callOpenAI(nextMessages), timeoutMs, 'OpenAI')
+  const openaiPromise = withTimeout(callProviderStream('openai', config.lowerModel(config.providerById('openai')).id, nextMessages, () => {}, null, []), timeoutMs, 'OpenAI')
     .then((v) => ({ status: 'fulfilled', value: v }))
     .catch((e) => ({ status: 'rejected', reason: e }))
     .then((r) => emit('openai', r));
 
-  const geminiPromise = withTimeout(callGemini(nextMessages), timeoutMs, 'Gemini')
+  const geminiPromise = withTimeout(callProviderStream('gemini', 'gemini-2.5-flash', nextMessages, () => {}, null, []), timeoutMs, 'Gemini')
     .then((v) => ({ status: 'fulfilled', value: v }))
     .catch((e) => ({ status: 'rejected', reason: e }))
     .then((r) => emit('gemini', r));
@@ -226,14 +206,60 @@ async function getResponsesStreaming(userMessage, history, onResponse) {
 const DEFAULT_PROVIDERS = ['openai', 'gemini'];
 
 function parseProviders(val) {
-  if (Array.isArray(val) && val.length > 0) return val;
-  if (typeof val === 'string') {
+  let arr = [];
+  if (Array.isArray(val)) arr = val;
+  else if (typeof val === 'string') {
     try {
-      const arr = JSON.parse(val);
-      if (Array.isArray(arr) && arr.length > 0) return arr;
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) arr = parsed;
     } catch (_) {}
   }
-  return DEFAULT_PROVIDERS;
+  const known = new Set(config.registry.map((provider) => provider.id));
+  const filtered = arr
+    .map((id) => (id === 'xai' ? 'grok' : id === 'anthropic' ? 'claude' : id))
+    .filter((id) => known.has(id));
+  return filtered.length > 0 ? filtered : DEFAULT_PROVIDERS;
+}
+
+async function completeOnce(providerId, modelId, prompt) {
+  if (providerId === 'gemini') {
+    if (!genAI) throw new Error('Gemini not configured');
+    const model = genAI.getGenerativeModel({ model: modelId });
+    const result = await model.generateContent(prompt);
+    return result.response.text().trim();
+  }
+  const client = openAIClient(providerId);
+  if (!client) throw new Error(`${providerId} not configured`);
+  const tokenLimit = providerId === 'openai'
+    ? { max_completion_tokens: 400 }
+    : { max_tokens: 400 };
+  const response = await client.chat.completions.create({
+    model: modelId,
+    messages: [{ role: 'user', content: prompt }],
+    ...tokenLimit,
+  });
+  return (response.choices?.[0]?.message?.content || '').trim();
+}
+
+/** いちばん安いモデルの順。失敗したら次のモデル。ユーザーのトークンは消費しない。 */
+async function summarizeText(sourceText) {
+  const candidates = config.modelsByCost();
+  let lastError = null;
+  for (const candidate of candidates) {
+    try {
+      const text = await completeOnce(
+        candidate.provider.id,
+        candidate.model.id,
+        `Summarize this conversation in the user's language. Keep facts, names, and decisions. Be concise.\n\n${sourceText}`
+      );
+      if (text) return text;
+    } catch (err) {
+      lastError = err;
+      console.error('summary model failed:', candidate.model.id, err?.message || err);
+    }
+  }
+  if (lastError) throw lastError;
+  return '';
 }
 
 /**
@@ -245,8 +271,10 @@ function parseProviders(val) {
  * @param {{ base64: string, media_type: string }[]} [images] - 添付画像（最大5枚）
  * @param {number} [timeoutMs] - オーバーライド（省略時は AI_TIMEOUT_MS または 30 秒）
  */
-async function getResponsesStreamingRealtime(userMessage, history, { providers = DEFAULT_PROVIDERS, profile, responseStyle, images = [], onChunk, onDone, timeoutMs: timeoutOverride }) {
-  const effective = Array.isArray(providers) && providers.length > 0 ? providers : DEFAULT_PROVIDERS;
+async function getResponsesStreamingRealtime(userMessage, history, { selections = [], profile, responseStyle, summary = '', images = [], onChunk, onDone, timeoutMs: timeoutOverride }) {
+  const effective = Array.isArray(selections) && selections.length > 0
+    ? selections
+    : config.defaultSelection();
   // 履歴＋今回のユーザー入力をまとめた messages: [{ role: "user"|"assistant", content: "..." }, ...]
   const messages = buildMessages(history);
   const imageList = Array.isArray(images) ? images.slice(0, 5) : [];
@@ -261,40 +289,27 @@ async function getResponsesStreamingRealtime(userMessage, history, { providers =
   const timeoutMs = timeoutOverride != null && Number.isFinite(timeoutOverride)
     ? Math.max(10000, timeoutOverride)
     : parseInt(process.env.AI_TIMEOUT_MS || '30000', 10);
-  const systemContent = buildSystemContent(profile, responseStyle);
+  let systemContent = buildSystemContent(profile, responseStyle);
+  if (summary && String(summary).trim()) {
+    systemContent += `\n[Earlier conversation summary: ${String(summary).trim()}]`;
+  }
 
-  const runOpenAI = async () => {
+  const tasks = effective.map((selection) => (async () => {
+    const providerId = selection.providerId;
+    const label = selection.modelName || config.providerById(providerId)?.name || providerId;
     try {
       const full = await withTimeout(
-        callOpenAIStream(nextMessages, (delta) => onChunk('openai', delta), systemContent),
+        callProviderStream(providerId, selection.modelId, nextMessages, onChunk, systemContent, lastMessageImages),
         timeoutMs,
-        'OpenAI'
+        label
       );
-      onDone('openai', full);
+      onDone(providerId, full);
     } catch (e) {
-      console.error('OpenAI error:', e?.message || e);
-      onDone('openai', null, e?.message || String(e));
+      console.error(`${label} error:`, e?.message || e);
+      onDone(providerId, null, e?.message || String(e));
     }
-  };
-
-  const runGemini = async () => {
-    try {
-      const full = await withTimeout(
-        callGeminiStream(nextMessages, (delta) => onChunk('gemini', delta), systemContent, lastMessageImages),
-        timeoutMs,
-        'Gemini'
-      );
-      onDone('gemini', full);
-    } catch (e) {
-      console.error('Gemini error:', e?.message || e);
-      onDone('gemini', null, e?.message || String(e));
-    }
-  };
-
-  const tasks = [];
-  if (effective.includes('openai')) tasks.push(runOpenAI());
-  if (effective.includes('gemini')) tasks.push(runGemini());
+  })());
   await Promise.all(tasks);
 }
 
-module.exports = { getResponses, getResponsesStreaming, getResponsesStreamingRealtime, parseProviders, callGeminiWithModel, buildSystemContent };
+module.exports = { getResponses, getResponsesStreaming, getResponsesStreamingRealtime, parseProviders, buildSystemContent, summarizeText };
