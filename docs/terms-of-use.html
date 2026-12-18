@@ -5,150 +5,198 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>利用規約 / Terms of Use - MultiAI</title>
   <style>
-    body { font-family: -apple-system, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px; line-height: 1.6; }
-    h1 { font-size: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-top: 1.5em; }
-    p, li { margin: 0.5em 0; }
-    .lang-switch { margin-bottom: 1em; }
-    .lang-switch a { margin-right: 1em; }
-    [data-lang].hidden { display: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.8;
+      color: #333;
+      background: #fff;
+    }
+    h1 { font-size: 1.6em; border-bottom: 2px solid #333; padding-bottom: 8px; }
+    h2 { font-size: 1.2em; margin-top: 2em; }
+    ul { padding-left: 1.5em; }
+    li { margin-bottom: 0.5em; }
+    .lang-switch { text-align: right; margin-bottom: 1em; }
+    .lang-switch a { margin-left: 10px; text-decoration: none; color: #007aff; }
+    .lang-switch a.active { font-weight: bold; text-decoration: underline; }
+    hr { margin: 3em 0; border: none; border-top: 1px solid #ccc; }
+    .meta { color: #666; font-size: 0.9em; }
+    .section-en { display: none; }
   </style>
+  <script>
+    function switchLang(lang) {
+      document.querySelector('.section-ja').style.display = lang === 'ja' ? 'block' : 'none';
+      document.querySelector('.section-en').style.display = lang === 'en' ? 'block' : 'none';
+      document.querySelectorAll('.lang-switch a').forEach(a => {
+        a.classList.toggle('active', a.dataset.lang === lang);
+      });
+    }
+  </script>
 </head>
 <body>
-  <p class="lang-switch"><a href="#" data-set-lang="ja">日本語</a> | <a href="#" data-set-lang="en">English</a></p>
 
-  <div id="lang-ja" data-lang="ja">
-    <h1>利用規約</h1>
-    <p>本規約は、MultiAI（以下「本サービス」）の利用に関する条件を定めるものです。利用者は本規約に同意したうえで本サービスを利用するものとします。</p>
-    <h2>第1条（適用）</h2>
-    <p>本規約は、本サービスの利用に関する条件を定めるものです。</p>
-    <h2>第2条（サービス内容・利用上限）</h2>
-    <p>1. 本サービスは、複数のAI（人工知能）と同一のチャット内で会話できる機能を提供します。有料プランに加入した利用者は、定められた範囲で本機能を利用できます。</p>
-    <p>2. 利用上限は次のとおりです（運営上都合により変更することがあります。変更時はアプリ内またはウェブサイトで告知します）。</p>
-    <ul>
-      <li><strong>有料プラン</strong>：月あたりの送信メッセージ数に上限（目安：1,200通/月）があります。1つのチャットでAIに渡す会話履歴は直近の往復数に制限（目安：10往復＝30件）があります。</li>
-      <li><strong>無料利用</strong>：課金前に利用できる送信メッセージ数に上限（目安：3通）があります。ログイン前（ゲスト）の無料枠は最大3通であり、ログイン後はログイン前の無料枠の残数およびチャット履歴等が引き継がれず、さらに最大3通の無料枠が提供されます。写真・ファイルの添付は有料プラン加入後のみ利用できます。</li>
-    </ul>
-    <p>3. 上記のほか、月あたりの利用が一定数を超えた場合など、サービス運営上必要と判断したときは、利用制限を設けることがあります。</p>
-    <h2>第3条（アカウント）</h2>
-    <p>1. 本サービスは、無料テキストチャット（ゲスト）として一部機能を認証なしで利用できます。Paid planやアカウントに紐づく機能の利用には Sign in with Apple による認証が必要です。</p>
-    <p>2. 利用者は、アカウント情報の管理に責任を負うものとします。</p>
-    <h2>第4条（有料プラン・料金・返金）</h2>
-    <p>1. 本サービスには有料のサブスクリプションプランがあります。料金はアプリ内および App Store に表示される金額とします（税込）。</p>
-    <p>2. 課金・更新・解約は、Apple の App Store の仕様に従います。解約は App Store の設定から行ってください。</p>
-    <p>3. お支払いいただいた料金は、理由のいかんを問わず返金いたしません。返金の取扱いは Apple の App Store の規定に従う場合を除き、運営者による返金は行いません。</p>
-    <p>4. アカウント削除を行っても、App Store のサブスクリプションは自動で解約されません。解約は Apple ID のサブスクリプション設定から行ってください。</p>
-    <p>5. 本サービス側では、過度な利用または不正利用と判断した場合など、サービス運営上必要な範囲で利用制限を行うことがあります。</p>
-    <h2>第5条（禁止事項）</h2>
-    <p>利用者は、以下の行為を行ってはなりません。</p>
-    <ul>
-      <li>法令または公序良俗に反する利用</li>
-      <li>本サービスの運営・システムを妨害する行為</li>
-      <li>他の利用者または第三者に不利益を与える行為</li>
-      <li>本サービスで得た情報を無断で複製・転載・販売する行為</li>
-      <li>その他、本サービスが不適切と判断する行為</li>
-    </ul>
-    <h2>第6条（免責・AIの回答について）</h2>
-    <p>1. 本サービスで表示されるAIの回答は、誤り・不正確・不適切な内容を含む場合があり、正確性・完全性を保証するものではありません。AIは間違えることがあります。</p>
-    <p>2. 重要な判断・意思決定は、必ずご自身の責任で行ってください。AIの回答に起因する損害（誤情報による損失、判断の誤り等を含みますがこれらに限りません）について、運営者は一切の責任を負いません。本サービスの利用により生じた損害についても、運営者は一切の責任を負いません（法令上認められる範囲を除く）。</p>
-    <h2>第7条（サービスの変更・終了）</h2>
-    <p>本サービスは、予告なく内容の変更・提供の終了を行う場合があります。</p>
-    <h2>第8条（規約の変更）</h2>
-    <p>本規約は、必要に応じて変更することがあります。変更後はアプリ内またはウェブサイトで告知し、利用の継続をもって同意したものとみなします。</p>
-    <h2>第9条（運営者）</h2>
-    <p>本サービスの運営者および連絡先は以下のとおりです。</p>
-    <p><strong>住所：</strong>〒651-0084　兵庫県神戸市中央区磯辺通1丁目1番18号カサベラ国際プラザビル707号室</p>
-    <p><strong>お問い合わせ：</strong>info@freewall-app.com</p>
-    <h2>第10条（準拠法・管轄）</h2>
-    <p>本規約は日本法に準拠し、本サービスに関する紛争については、第9条の運営者所在地を管轄する裁判所を第一審の専属的合意管轄とします。</p>
-    <h2>第11条（お問い合わせ）</h2>
-    <p>本規約に関するお問い合わせは、第9条の連絡先までご連絡ください。</p>
-    <hr>
-    <p>制定日：2026年3月3日<br>最終更新日：2026年3月3日</p>
-  </div>
+<div class="lang-switch">
+  <a href="javascript:switchLang('ja')" data-lang="ja" class="active">日本語</a>
+  <a href="javascript:switchLang('en')" data-lang="en">English</a>
+</div>
 
-  <div id="lang-en" data-lang="en" class="hidden">
-    <h1>Terms of Use</h1>
-    <p>These Terms of Use set forth the conditions for using MultiAI (the "Service"). By using the Service, you agree to these Terms.</p>
-    <h2>Article 1 (Application)</h2>
-    <p>These Terms apply to your use of the Service.</p>
-    <h2>Article 2 (Service Content and Usage Limits)</h2>
-    <p>1. The Service lets you converse with multiple AI assistants in a single chat. Subscribers to the paid plan may use this functionality within the defined limits.</p>
-    <p>2. Usage limits are as follows (we may change these; we will announce any change in the app or on our website).</p>
-    <ul>
-      <li><strong>Paid plan:</strong> There is a cap on the number of messages you can send per month (guideline: 1,200/month). The amount of conversation history sent to the AI in each chat is limited to recent exchanges (guideline: 10 round-trips = 30 messages).</li>
-      <li><strong>Free use:</strong> There is a cap on messages you can send before subscribing (guideline: 3). The guest (login-before) free allowance is capped at 3 messages, and after you sign in, the remaining free allowance and chat history from before signing in are not carried over; instead, you receive a further free allowance of up to 3 messages. Photo and file attachments are available only after subscribing to the paid plan.</li>
-    </ul>
-    <p>3. We may impose additional usage limits when monthly usage exceeds a certain level or when we deem it necessary for operation.</p>
-    <h2>Article 3 (Account)</h2>
-    <p>1. The Service allows some functionality as a guest/free text chat without Sign in with Apple. Paid plan and account-based features require authentication via Sign in with Apple.</p>
-    <p>2. You are responsible for managing your account information.</p>
-    <h2>Article 4 (Paid Plan, Fees, Refunds)</h2>
-    <p>1. The Service offers a paid subscription plan. Fees are as displayed in the app and on the App Store (including tax).</p>
-    <p>2. Billing, renewal, and cancellation follow Apple's App Store terms. Cancel via your App Store settings.</p>
-    <p>3. We do not refund payments for any reason. Refunds are handled only in accordance with Apple's App Store policies; we do not issue refunds ourselves.</p>
-    <p>4. Deleting your account does not automatically cancel your App Store subscription. Please manage cancellation in your Apple ID subscription settings.</p>
-    <p>5. We may impose usage limits when we determine that use is excessive or improper, or when necessary for operation.</p>
-    <h2>Article 5 (Prohibited Conduct)</h2>
-    <p>You must not:</p>
-    <ul>
-      <li>Use the Service in violation of law or public order and morals</li>
-      <li>Interfere with the operation or systems of the Service</li>
-      <li>Cause harm to other users or third parties</li>
-      <li>Copy, republish, or sell information obtained through the Service without permission</li>
-      <li>Engage in any other conduct we deem inappropriate</li>
-    </ul>
-    <h2>Article 6 (Disclaimer; AI Responses)</h2>
-    <p>1. AI-generated responses shown in the Service may contain errors, inaccuracies, or inappropriate content. We do not guarantee their accuracy or completeness. AI can make mistakes.</p>
-    <p>2. You are solely responsible for important decisions. We are not liable for any damage arising from AI responses (including but not limited to loss from incorrect information or errors in judgment) or from use of the Service, except as required by law.</p>
-    <h2>Article 7 (Changes to or Discontinuation of the Service)</h2>
-    <p>We may change or discontinue the Service without prior notice.</p>
-    <h2>Article 8 (Changes to the Terms)</h2>
-    <p>We may change these Terms as needed. Changes will be announced in the app or on our website; continued use constitutes acceptance.</p>
-    <h2>Article 9 (Operator)</h2>
-    <p>Operator and contact details:</p>
-    <p><strong>Address:</strong> Kasabera International Plaza Building 707, 1-1-18 Isobe-dori, Chuo-ku, Kobe, Hyogo 651-0084, Japan</p>
-    <p><strong>Contact:</strong> info@freewall-app.com</p>
-    <h2>Article 10 (Governing Law and Jurisdiction)</h2>
-    <p>These Terms are governed by the laws of Japan. Disputes relating to the Service shall be subject to the exclusive jurisdiction of the court with jurisdiction over the operator's address in Article 9.</p>
-    <h2>Article 11 (Inquiries)</h2>
-    <p>For inquiries regarding these Terms, please contact us at the address in Article 9.</p>
-    <hr>
-    <p>Effective: March 3, 2026<br>Last updated: March 3, 2026</p>
-  </div>
+<!-- ==================== 日本語 ==================== -->
+<div class="section-ja">
 
-  <script>
-    (function() {
-      var key = 'multiai_terms_lang';
-      function preferJa() {
-        var lang = typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage || '');
-        return (lang && (lang.toLowerCase().indexOf('ja') === 0));
-      }
-      function showLang(lang) {
-        var ja = document.getElementById('lang-ja');
-        var en = document.getElementById('lang-en');
-        if (!ja || !en) return;
-        if (lang === 'ja') {
-          ja.classList.remove('hidden');
-          en.classList.add('hidden');
-        } else {
-          ja.classList.add('hidden');
-          en.classList.remove('hidden');
-        }
-        try { localStorage.setItem(key, lang); } catch (e) {}
-      }
-      function init() {
-        var saved = null;
-        try { saved = localStorage.getItem(key); } catch (e) {}
-        var lang = (saved === 'ja' || saved === 'en') ? saved : (preferJa() ? 'ja' : 'en');
-        showLang(lang);
-        document.querySelectorAll('[data-set-lang]').forEach(function(a) {
-          a.addEventListener('click', function(e) { e.preventDefault(); showLang(a.getAttribute('data-set-lang')); });
-        });
-      }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-      else init();
-    })();
-  </script>
+<h1>利用規約</h1>
+
+<p>本規約は、MultiAI（以下「本サービス」）の利用に関する条件を定めるものです。利用者は本規約に同意したうえで本サービスを利用するものとします。</p>
+
+<h2>第1条（適用）</h2>
+<p>本規約は、本サービスの利用に関するすべての条件を定めるものです。</p>
+
+<h2>第2条（サービス内容）</h2>
+<p>1. 本サービスは、複数のAI（人工知能）プロバイダーのモデルと同一のチャット内で同時に会話できる機能を提供します。</p>
+<p>2. 本サービスで利用可能なAIプロバイダーおよびモデルは、以下を含みます（変更される場合があります）。</p>
+<ul>
+  <li>OpenAI（GPTシリーズ）</li>
+  <li>Google（Geminiシリーズ）</li>
+  <li>Anthropic（Claudeシリーズ）</li>
+  <li>xAI（Grokシリーズ）</li>
+</ul>
+<p>利用可能なモデルはサーバーから配信され、アプリの更新なしに追加・変更・削除されることがあります。</p>
+
+<h2>第3条（トークン制度）</h2>
+<p>1. 本サービスの利用にはトークンを消費します。モデルごとに消費するトークン数が異なります。</p>
+<p>2. トークンの消費量は、各モデルのAPI料金に基づき設定されており、予告なく変更する場合があります。変更時はアプリ内で反映されます。</p>
+<p>3. 写真・ファイルの添付は、無料・有料を問わずすべての利用者が利用できます。添付を含む送信には、モデル別の消費トークンに加えて所定のトークンが加算されます。</p>
+
+<h2>第4条（無料トークン）</h2>
+<p>1. 初めてアプリをインストールした端末には、一定数の無料トークンが付与されます。この無料トークンは一度限りであり、毎日補充されるものではありません。</p>
+<p>2. Sign in with Apple でログインしたアカウントには、毎日一定数の無料トークンが付与されます。この無料トークンは翌日に繰り越されません（毎日リセットされます）。</p>
+
+<h2>第5条（トークンの購入・返金）</h2>
+<p>1. 本サービスでは、App Store を通じてトークンパックを購入できます（消耗型アプリ内課金）。料金はアプリ内および App Store に表示される金額とします（税込）。</p>
+<p>2. 購入したトークンに有効期限はありません。</p>
+<p>3. お支払いに関する返金の取り扱いは、Apple の App Store の規定に従います。運営者による直接の返金は行いません。</p>
+
+<h2>第6条（広告削除）</h2>
+<p>1. 本サービスでは、デフォルトで広告が表示されます。</p>
+<p>2. 所定の広告削除バンドル（非消耗型アプリ内課金）を購入することで、広告を永久に非表示にできます。</p>
+
+<h2>第7条（アカウント）</h2>
+<p>1. 本サービスは、ゲストとして認証なしで一部機能を利用できます。アカウントに紐づく機能（毎日の無料トークン付与、購入トークンの管理等）の利用には Sign in with Apple による認証が必要です。</p>
+<p>2. 利用者は、アカウント情報の管理に責任を負うものとします。</p>
+
+<h2>第8条（禁止事項）</h2>
+<p>利用者は、以下の行為を行ってはなりません。</p>
+<ul>
+  <li>法令または公序良俗に反する利用</li>
+  <li>本サービスの運営・システムを妨害する行為</li>
+  <li>他の利用者または第三者に不利益を与える行為</li>
+  <li>本サービスで得た情報を無断で複製・転載・販売する行為</li>
+  <li>その他、本サービスが不適切と判断する行為</li>
+</ul>
+
+<h2>第9条（免責・AIの回答について）</h2>
+<p>1. 本サービスで表示されるAIの回答は、誤り・不正確・不適切な内容を含む場合があり、正確性・完全性を保証するものではありません。AIは間違えることがあります。</p>
+<p>2. 重要な判断・意思決定は、必ずご自身の責任で行ってください。AIの回答に起因する損害（誤情報による損失、判断の誤り等を含みますがこれらに限りません）について、運営者は一切の責任を負いません。本サービスの利用により生じた損害についても、運営者は一切の責任を負いません（法令上認められる範囲を除く）。</p>
+
+<h2>第10条（サービスの変更・終了）</h2>
+<p>本サービスは、予告なく内容の変更・提供の終了を行う場合があります。</p>
+
+<h2>第11条（規約の変更）</h2>
+<p>本規約は、必要に応じて変更することがあります。変更後はアプリ内またはウェブサイトで告知し、利用の継続をもって同意したものとみなします。</p>
+
+<h2>第12条（運営者）</h2>
+<p>本サービスの運営者および連絡先は以下のとおりです。</p>
+<p><strong>住所：</strong>〒651-0084　兵庫県神戸市中央区磯辺通1丁目1番18号カサベラ国際プラザビル707号室</p>
+<p><strong>お問い合わせ：</strong>info@freewall-app.com</p>
+
+<h2>第13条（準拠法・管轄）</h2>
+<p>本規約は日本法に準拠し、本サービスに関する紛争については、第12条の運営者所在地を管轄する裁判所を第一審の専属的合意管轄とします。</p>
+
+<h2>第14条（お問い合わせ）</h2>
+<p>本規約に関するお問い合わせは、第12条の連絡先までご連絡ください。</p>
+
+<p class="meta">制定日：2026年3月3日<br>最終更新日：2026年12月19日</p>
+
+</div>
+
+<!-- ==================== English ==================== -->
+<div class="section-en">
+
+<h1>Terms of Use</h1>
+
+<p>These Terms of Use set forth the conditions for using MultiAI (the "Service"). By using the Service, you agree to these Terms.</p>
+
+<h2>Article 1 (Application)</h2>
+<p>These Terms apply to all aspects of your use of the Service.</p>
+
+<h2>Article 2 (Service Content)</h2>
+<p>1. The Service lets you converse simultaneously with AI models from multiple providers in a single chat.</p>
+<p>2. AI providers and models available in the Service include, but are not limited to:</p>
+<ul>
+  <li>OpenAI (GPT series)</li>
+  <li>Google (Gemini series)</li>
+  <li>Anthropic (Claude series)</li>
+  <li>xAI (Grok series)</li>
+</ul>
+<p>Available models are delivered from the server and may be added, changed, or removed without an app update.</p>
+
+<h2>Article 3 (Token System)</h2>
+<p>1. Using the Service consumes tokens. The number of tokens consumed varies by model.</p>
+<p>2. Token consumption rates are set based on each model's API cost and may change without prior notice. Changes are reflected in the app.</p>
+<p>3. Photo and file attachments are available to all users, whether free or paid. Sending a message with attachments incurs an additional fixed token charge on top of the model's per-message cost.</p>
+
+<h2>Article 4 (Free Tokens)</h2>
+<p>1. A one-time allotment of free tokens is granted to each device when the app is first installed. These tokens are not replenished daily.</p>
+<p>2. Accounts signed in via Sign in with Apple receive a daily allotment of free tokens. These daily tokens do not carry over to the next day (they reset daily).</p>
+
+<h2>Article 5 (Token Purchases and Refunds)</h2>
+<p>1. Token packs are available for purchase through the App Store (consumable in-app purchase). Prices are as displayed in the app and on the App Store (tax included).</p>
+<p>2. Purchased tokens do not expire.</p>
+<p>3. Refunds are handled in accordance with Apple's App Store policies. We do not issue refunds directly.</p>
+
+<h2>Article 6 (Ad Removal)</h2>
+<p>1. Ads are displayed by default in the Service.</p>
+<p>2. You may permanently remove ads by purchasing the ad-removal bundle (non-consumable in-app purchase).</p>
+
+<h2>Article 7 (Account)</h2>
+<p>1. The Service allows some functionality as a guest without authentication. Account-based features (daily free tokens, purchased token management, etc.) require Sign in with Apple.</p>
+<p>2. You are responsible for managing your account information.</p>
+
+<h2>Article 8 (Prohibited Conduct)</h2>
+<p>You must not:</p>
+<ul>
+  <li>Use the Service in violation of law or public order and morals</li>
+  <li>Interfere with the operation or systems of the Service</li>
+  <li>Cause harm to other users or third parties</li>
+  <li>Copy, republish, or sell information obtained through the Service without permission</li>
+  <li>Engage in any other conduct we deem inappropriate</li>
+</ul>
+
+<h2>Article 9 (Disclaimer; AI Responses)</h2>
+<p>1. AI-generated responses shown in the Service may contain errors, inaccuracies, or inappropriate content. We do not guarantee their accuracy or completeness. AI can make mistakes.</p>
+<p>2. You are solely responsible for important decisions. We are not liable for any damage arising from AI responses (including but not limited to loss from incorrect information or errors in judgment) or from use of the Service, except as required by law.</p>
+
+<h2>Article 10 (Changes to or Discontinuation of the Service)</h2>
+<p>We may change or discontinue the Service without prior notice.</p>
+
+<h2>Article 11 (Changes to the Terms)</h2>
+<p>We may change these Terms as needed. Changes will be announced in the app or on our website; continued use constitutes acceptance.</p>
+
+<h2>Article 12 (Operator)</h2>
+<p>Operator and contact details:</p>
+<p><strong>Address:</strong> Kasabera International Plaza Building 707, 1-1-18 Isobe-dori, Chuo-ku, Kobe, Hyogo 651-0084, Japan</p>
+<p><strong>Contact:</strong> info@freewall-app.com</p>
+
+<h2>Article 13 (Governing Law and Jurisdiction)</h2>
+<p>These Terms are governed by the laws of Japan. Disputes relating to the Service shall be subject to the exclusive jurisdiction of the court with jurisdiction over the operator's address in Article 12.</p>
+
+<h2>Article 14 (Inquiries)</h2>
+<p>For inquiries regarding these Terms, please contact us at the address in Article 12.</p>
+
+<p class="meta">Effective: March 3, 2026<br>Last updated: December 19, 2026</p>
+
+</div>
+
 </body>
 </html>
