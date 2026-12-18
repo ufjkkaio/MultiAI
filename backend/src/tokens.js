@@ -327,29 +327,6 @@ async function creditPurchase({ userId, transactionId, productId }) {
   return tokenStatus(userId, '');
 }
 
-/** Apple の署名トランザクションがあれば productId と transactionId をそちらに合わせる。署名の暗号検証はしない。 */
-function readSignedTransaction(signedTransaction, fallbackProductId, fallbackTransactionId) {
-  if (typeof signedTransaction !== 'string' || !signedTransaction.includes('.')) {
-    return { productId: fallbackProductId, transactionId: fallbackTransactionId };
-  }
-  try {
-    const payload = JSON.parse(Buffer.from(signedTransaction.split('.')[1], 'base64url').toString('utf8'));
-    const bundle = process.env.APPLE_BUNDLE_ID;
-    if (bundle && payload.bundleId && payload.bundleId !== bundle) {
-      const error = new Error('Bundle mismatch');
-      error.code = 'UNKNOWN_PRODUCT';
-      throw error;
-    }
-    return {
-      productId: payload.productId || fallbackProductId,
-      transactionId: String(payload.transactionId || fallbackTransactionId || ''),
-    };
-  } catch (err) {
-    if (err.code === 'UNKNOWN_PRODUCT') throw err;
-    return { productId: fallbackProductId, transactionId: fallbackTransactionId };
-  }
-}
-
 module.exports = {
   ensureTokenSchema,
   resolveSelection,
@@ -357,6 +334,5 @@ module.exports = {
   hasPurchased,
   consumeTokens,
   creditPurchase,
-  readSignedTransaction,
   readDeviceId,
 };

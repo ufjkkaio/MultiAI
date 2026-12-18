@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>DEVELOPER_ACCESS_KEY</key>
+	<string>$(DEVELOPER_ACCESS_KEY)</string>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-1528793719248241~9111947808</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>お客様に最適な広告を表示するために、トラッキングの許可をお願いしています。広告非表示を購入された方には広告は表示されません。</string>
+</dict>
+</plist>

@@ -5,9 +5,9 @@ const { isDeveloperRequest } = require('../developer');
 const {
   tokenStatus,
   creditPurchase,
-  readSignedTransaction,
   readDeviceId,
 } = require('../tokens');
+const { readSignedTransaction } = require('../appleTransaction');
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -39,11 +39,7 @@ router.get('/status', async (req, res) => {
 
 router.post('/purchase', async (req, res) => {
   try {
-    const parsed = readSignedTransaction(
-      req.body?.signedTransaction,
-      req.body?.productId,
-      req.body?.transactionId
-    );
+    const parsed = await readSignedTransaction(req.body?.signedTransaction);
     const status = await creditPurchase({
       userId: req.userId,
       transactionId: parsed.transactionId,

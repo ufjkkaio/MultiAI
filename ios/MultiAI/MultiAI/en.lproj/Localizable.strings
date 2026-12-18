@@ -1,0 +1,157 @@
+/* Agreement */
+"agreement.title" = "Terms of Use and Privacy Policy";
+"agreement.subtitle" = "Please agree to the following before continuing.";
+"agreement.terms" = "Terms of Use";
+"agreement.privacy" = "Privacy Policy";
+"agreement.third_party_disclosure" = "Your messages, photos, and attached files will be sent to OpenAI (ChatGPT), Google (Gemini), Anthropic (Claude), and xAI (Grok) to generate AI responses. If you have enabled personalization settings, that content will also be sent. By agreeing below, you consent to this data sharing.";
+"agreement.agree_label" = "I agree to the Terms of Use, Privacy Policy, and the third-party AI data sharing described above";
+"agreement.continue_btn" = "Agree and Continue";
+
+/* Auth */
+"auth.tagline" = "You can chat with up to 4 models at once.";
+"auth.guest_history_warning" = "Signing in deletes the current guest chat history. This cannot be undone.";
+
+/* Menu */
+"menu.section" = "Menu";
+"menu.account" = "Account";
+"menu.premium" = "Premium Member";
+"menu.free_plan" = "Free Plan";
+"menu.free_remaining" = "%d free messages left today";
+"menu.personalize" = "Personalize";
+"menu.appearance" = "Appearance";
+"menu.subscription" = "Subscription";
+"menu.manage_subscription" = "Subscription";
+"menu.terms" = "Terms of Use";
+"menu.privacy" = "Privacy Policy";
+"menu.delete_account" = "Delete Account";
+"menu.delete_account_title" = "Delete Account";
+"menu.delete_account_message" = "This will delete your account and related data. This cannot be undone. Are you sure?";
+"menu.delete_account_confirm" = "Delete";
+"menu.logout" = "Log Out";
+"menu.login" = "Sign in with Apple";
+"menu.nav_title" = "Menu";
+
+/* Theme */
+"theme.light" = "Light";
+"theme.dark" = "Dark";
+
+/* Main / Chat list */
+"chat.tab_title" = "Chat";
+"chat.empty_title" = "No chat rooms";
+"chat.empty_subtitle" = "You can chat with up to 4 models at once.";
+"chat.created_on" = "Created: %@";
+"chat.delete" = "Delete";
+"chat.delete_room_title" = "Delete Room";
+"chat.delete_room_message" = "This room and its history will be deleted and cannot be restored. Are you sure?";
+"search.placeholder" = "Search messages";
+"search.no_results" = "No matching messages";
+"search.nav_title" = "Message Search";
+
+/* Chat view */
+"chat.input_placeholder" = "Enter message...";
+"chat.copied" = "Copied";
+"chat.ai_disclaimer" = "AI can be wrong.";
+"chat.providers_both" = "Both (ChatGPT + Gemini)";
+"chat.providers_openai" = "ChatGPT only";
+"chat.providers_gemini" = "Gemini only";
+"chat.room_name" = "Room name";
+"chat.edit_room_title" = "Edit room name";
+"chat.new_room_title" = "New Room";
+"chat.create" = "Create";
+"chat.create_failed" = "Could not create the room. Check your connection and try again.";
+"chat.save" = "Save";
+"chat.processing_format" = "Processing images and files... (%d/%d done)";
+"chat.typing" = "Entering...";
+"chat.file" = "File";
+"chat.attachment_only" = "(Attachment only)";
+"personalize.nav_title" = "Personalize";
+"personalize.profile_placeholder" = "e.g. 21, student";
+"personalize.response_placeholder" = "e.g. Reply clearly as a teacher";
+"error.save_failed" = "Failed to save";
+
+/* Errors */
+"error.auth_failed" = "Could not get credentials.";
+"error.login_failed" = "Login failed.";
+"error.guest_session" = "Could not start the guest session.";
+"error.guest_id" = "Could not create the guest ID.";
+"error.history_load_failed" = "Failed to load history.";
+"error.send_prepare_failed" = "Failed to prepare send.";
+"error.file_type_unsupported" = "You can attach images, PDFs, and text files.";
+"error.coded" = "An error occurred (%@). Please try again.";
+"error.e04" = "You don't have enough tokens. Please buy tokens.";
+"error.monthly_limit" = "Monthly message limit reached.";
+"error.send_failed" = "Failed to send.";
+"error.send_partial" = "Message was sent but the connection was lost while receiving replies. List has been refreshed.";
+"error.stream_failed" = "Failed to get stream.";
+"error.products_failed" = "Couldn't load products. Please try again in a moment.";
+"error.products_load_failed" = "Failed to load products.";
+"error.purchase_pending" = "Purchase is pending. Please check parental approval, etc.";
+"error.purchase_failed" = "Purchase failed.";
+"error.restore_none" = "No purchases to restore.";
+"error.restore_failed" = "Restore failed.";
+"error.delete_account_failed" = "Failed to delete account. Please try again later.";
+
+/* Paywall */
+"paywall.title" = "Buy tokens";
+"paywall.subtitle" = "Use only as much AI as you need.";
+"paywall.balance_note" = "Purchased tokens stay on your account and work on your other devices. They do not expire.";
+"paywall.pack_tokens" = "%d tokens";
+"paywall.no_ads" = "Ads stay on.";
+"menu.tokens_remaining" = "%d tokens left";
+"menu.buy_tokens" = "Buy tokens";
+"chat.token_cost" = "This send uses %d tokens";
+"chat.model_none" = "Don't use";
+"error.insufficient_tokens" = "You don't have enough tokens. Please buy tokens.";
+"error.model_requires_purchase" = "This model requires a token purchase.";
+"chat.providers_limit" = "You can select up to 2 at once for free.";
+"error.daily_limit" = "You have reached today's limit.";
+"chat.provider_grok" = "Grok";
+"chat.provider_claude" = "Claude";
+"paywall.per_month" = "/ month";
+"paywall.per_month_short" = "/mo";
+"paywall.per_year" = "/ year";
+"paywall.total_price" = "%@ total";
+"paywall.equiv_per_month" = "Monthly equivalent: about %@%@";
+"paywall.save_percent" = "%d%% OFF";
+"paywall.plan.light" = "Light";
+"paywall.plan.basic" = "Basic";
+"paywall.plan.standard" = "Standard";
+"paywall.plan.premium" = "Premium";
+"paywall.badge.recommended" = "Recommended";
+"paywall.badge.best_value" = "Best value";
+"paywall.tokens_unit" = "tokens";
+"paywall.model_uses" = "%@: about %@ times";
+"paywall.base_price" = "Base price";
+"paywall.adfree_title" = "Ads off (forever)";
+"paywall.adfree_tokens" = "+ %@ tokens";
+"paywall.first_time" = "First time only";
+"paywall.adfree_owned" = "Ads are hidden.";
+"paywall.plan_1month" = "Monthly";
+"paywall.plan_3months" = "3 Months";
+"paywall.plan_6months" = "6 Months";
+"paywall.plan_12months" = "Yearly";
+"paywall.purchase" = "Purchase";
+"paywall.restore" = "Restore Purchases";
+"paywall.offer_code" = "Redeem Offer Code";
+
+/* Subscription Status */
+"subscription_status.nav_title" = "Subscription";
+"subscription_status.current_plan" = "Current Plan";
+"subscription_status.renewal_date" = "Next Renewal";
+"subscription_status.status" = "Status";
+"subscription_status.active" = "Active";
+"subscription_status.manage" = "Manage Subscription";
+"subscription_status.manage_footer" = "You can change or cancel your plan in your Apple ID subscription settings.";
+"subscription_status.unknown_plan" = "Premium";
+
+/* Common */
+"common.cancel" = "Cancel";
+"common.close" = "Close";
+"common.search" = "Search";
+"common.error" = "Error";
+
+/* Personalize */
+"personalize.profile" = "Profile";
+"personalize.profile_hint" = "Enter what you want the AI to know, such as your age or occupation.";
+"personalize.response_style" = "Response style";
+"personalize.response_style_hint" = "Enter the tone and point of view you want in replies.";
