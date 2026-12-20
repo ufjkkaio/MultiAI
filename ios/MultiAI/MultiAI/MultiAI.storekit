@@ -50,7 +50,7 @@
         { "description" : "57500トークン", "displayName" : "プレミアム", "locale" : "ja" },
         { "description" : "57500 tokens", "displayName" : "Premium", "locale" : "en" }
       ],
-      "productID" : "multiAI.tokens.5000",
+      "productID" : "multiAI.token.5000",
       "referenceName" : "Tokens 5000",
       "type" : "Consumable"
     },

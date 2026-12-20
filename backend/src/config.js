@@ -125,7 +125,7 @@ const tokenPacks = [
   { productId: 'multiAI.tokens.500', displayTokens: 5000, bonusPercent: 0, adFree: false },
   { productId: 'multiAI.tokens.1500', displayTokens: 15750, bonusPercent: 5, adFree: false },
   { productId: 'multiAI.tokens.3000', displayTokens: 33000, bonusPercent: 10, adFree: false },
-  { productId: 'multiAI.tokens.5000', displayTokens: 57500, bonusPercent: 15, adFree: false },
+  { productId: 'multiAI.token.5000', displayTokens: 57500, bonusPercent: 15, adFree: false },
   { productId: 'multiAI.adfree', displayTokens: 5500, bonusPercent: 0, adFree: true },
 ];
 

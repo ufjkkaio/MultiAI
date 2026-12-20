@@ -115,7 +115,7 @@ struct SubscriptionPaywallView: View {
         switch pack.productId {
         case "multiAI.tokens.1500": return "¥1,500"
         case "multiAI.tokens.3000": return "¥3,000"
-        case "multiAI.tokens.5000": return "¥5,000"
+        case "multiAI.token.5000": return "¥5,000"
         case "multiAI.adfree": return "¥600"
         default: return "¥500"
         }
@@ -167,7 +167,7 @@ private struct TokenPlanCard: View {
     let palette: AppTheme.Palette
 
     private var recommended: Bool { pack.productId == "multiAI.tokens.3000" }
-    private var bestValue: Bool { pack.productId == "multiAI.tokens.5000" }
+    private var bestValue: Bool { pack.productId == "multiAI.token.5000" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
