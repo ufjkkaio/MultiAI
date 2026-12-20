@@ -5,6 +5,7 @@ const { isDeveloperRequest } = require('../developer');
 const {
   tokenStatus,
   creditPurchase,
+  listPurchases,
   readDeviceId,
 } = require('../tokens');
 const { readSignedTransaction } = require('../appleTransaction');
@@ -25,15 +26,25 @@ router.get('/status', async (req, res) => {
       isActive: hasPurchased,
       hasPurchased,
       adFree: status.adFree === true,
-      freeTokens: developer ? config.FREE_DISPLAY_TOKENS : status.freeTokens,
+      freeTokens: status.freeTokens,
       purchasedTokens: status.purchasedTokens,
-      totalTokens: developer ? status.purchasedTokens + config.FREE_DISPLAY_TOKENS : status.totalTokens,
+      totalTokens: status.totalTokens,
       guest: status.guest,
       packs: config.tokenPacks,
     });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to get status' });
+  }
+});
+
+router.get('/purchases', async (req, res) => {
+  try {
+    const purchases = await listPurchases(req.userId);
+    res.json({ purchases });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to get purchases' });
   }
 });
 

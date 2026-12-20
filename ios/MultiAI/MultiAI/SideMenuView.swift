@@ -74,6 +74,16 @@ struct SideMenuView: View {
                     }
                     .listRowBackground(palette.surface)
 
+                    NavigationLink {
+                        PurchaseHistoryView()
+                            .environmentObject(appState)
+                            .environmentObject(themeManager)
+                    } label: {
+                        Label(String(localized: "menu.purchase_history"), systemImage: "clock.arrow.circlepath")
+                            .foregroundStyle(palette.textPrimary)
+                    }
+                    .listRowBackground(palette.surface)
+
                     if let terms = termsURL {
                         Link(destination: terms) {
                             Label(String(localized: "menu.terms"), systemImage: "doc.text")
@@ -131,6 +141,9 @@ struct SideMenuView: View {
                         ToolbarIconLabel(systemName: "xmark", palette: palette)
                     }
                 }
+            }
+            .onAppear {
+                Task { await subscriptionManager.refreshSubscriptionStatus() }
             }
             .onChange(of: appState.isGuestMode) { _, isGuest in
                 if isGuest {

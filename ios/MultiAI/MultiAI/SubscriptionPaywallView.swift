@@ -109,8 +109,9 @@ struct SubscriptionPaywallView: View {
     }
 
     private func priceText(for pack: TokenPack) -> String {
-        if let product = subscriptionManager.products.first(where: { $0.id == pack.productId }) {
-            return product.displayPrice
+        if let product = subscriptionManager.products.first(where: { $0.id == pack.productId }),
+           let price = subscriptionManager.displayPrice(for: product) {
+            return price
         }
         switch pack.productId {
         case "multiAI.tokens.1500": return "¥1,500"

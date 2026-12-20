@@ -21,17 +21,20 @@ final class SubscriptionManager: ObservableObject {
     @Published var adFree: Bool = false
     @Published var packs: [TokenPack] = TokenPack.fallback
     @Published var products: [Product] = []
+    @Published var storefrontCountryCode: String?
     @Published var isLoading = false
     @Published var errorMessage: String?
     
     private let appState: AppState
     private var transactionListenerTask: Task<Void, Never>?
+    private var storefrontListenerTask: Task<Void, Never>?
     /// 最新の /subscription/status だけ反映（ゲスト->ログインの順序逆転対策）
     private var subscriptionFetchGeneration = 0
     
     init(appState: AppState) {
         self.appState = appState
         startTransactionListenerIfNeeded()
+        startStorefrontListenerIfNeeded()
     }
     
     /// 購入の取りこぼしを防ぐため、起動時に Transaction.updates をリッスンする。
@@ -49,6 +52,7 @@ final class SubscriptionManager: ObservableObject {
     /// 起動時・ログイン後に呼ぶ。StoreKit の権利を確認しバックエンドと同期する。
     func refreshSubscriptionStatus() async {
         await finishUncreditedPurchases()
+        await loadProducts()
         await syncWithBackend()
     }
 
@@ -117,14 +121,46 @@ final class SubscriptionManager: ObservableObject {
         errorMessage = nil
         defer { isLoading = false }
         do {
-            let list = try await Product.products(for: Set(tokenProductIds))
-            products = list.sorted { $0.price < $1.price }
+            for attempt in 0..<4 {
+                let storefront = await Storefront.current
+                storefrontCountryCode = storefront?.countryCode
+                let loaded = try await Product.products(for: Set(tokenProductIds))
+                products = loaded.sorted { $0.price < $1.price }
+                if productsMatchStorefront(products, countryCode: storefrontCountryCode) {
+                    break
+                }
+                if attempt < 3 {
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                }
+            }
             if products.isEmpty {
                 errorMessage = String(localized: "error.products_failed")
             }
         } catch {
             errorMessage = String(localized: "error.products_load_failed")
         }
+    }
+
+    /// 購入確認と同じ通貨のときだけ StoreKit の表示価格を使う。
+    func displayPrice(for product: Product) -> String? {
+        guard productsMatchStorefront([product], countryCode: storefrontCountryCode) else { return nil }
+        return product.displayPrice
+    }
+
+    private func startStorefrontListenerIfNeeded() {
+        guard storefrontListenerTask == nil else { return }
+        storefrontListenerTask = Task { @MainActor in
+            for await storefront in Storefront.updates {
+                storefrontCountryCode = storefront.countryCode
+                await loadProducts()
+            }
+        }
+    }
+
+    /// 日本ストアでは円以外の商品価格を表示に使わない。請求は購入確認の円になる。
+    private func productsMatchStorefront(_ products: [Product], countryCode: String?) -> Bool {
+        guard countryCode == "JPN" else { return true }
+        return products.allSatisfy { $0.priceFormatStyle.currencyCode == "JPY" }
     }
     
     /// 購入を実行する（最安プランをデフォルトで購入）。
