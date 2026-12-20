@@ -99,6 +99,14 @@
 "paywall.no_ads" = "広告は表示されます。";
 "menu.tokens_remaining" = "残り %d トークン";
 "menu.buy_tokens" = "トークンを買う";
+"menu.purchase_history" = "購入履歴";
+"history.nav_title" = "購入履歴";
+"history.empty" = "まだ購入はありません。";
+"history.guest" = "購入履歴を見るには、Appleでサインインしてください。";
+"history.load_failed" = "購入履歴を読み込めませんでした。";
+"history.token_pack" = "トークンパック";
+"history.adfree" = "広告非表示";
+"history.tokens_added" = "%@ トークン";
 "chat.token_cost" = "この送信で %d トークン";
 "chat.model_none" = "使わない";
 "error.insufficient_tokens" = "トークンが不足しています。トークンを購入してください";
@@ -143,6 +151,11 @@
 "subscription_status.manage" = "サブスクリプションを管理";
 "subscription_status.manage_footer" = "プランの変更・解約は、Apple IDのサブスクリプション設定から行えます。";
 "subscription_status.unknown_plan" = "プレミアム";
+
+/* Subscriber update notice */
+"notice.subscriber_update_title" = "お知らせ";
+"notice.subscriber_update_message" = "もしサブスク課金中にアップデートしてしまった方は、利用規約に記載のメールアドレスまでご連絡いただければ対応いたします。お手数をおかけします。";
+"notice.subscriber_update_mail" = "メールする";
 
 /* Common */
 "common.cancel" = "キャンセル";

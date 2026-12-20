@@ -283,6 +283,24 @@ async function consumeTokens({ userId, deviceId, tokens }) {
   }
 }
 
+async function listPurchases(userId) {
+  const guest = await isGuestUser(userId);
+  if (guest) return [];
+  const rows = await query(
+    `SELECT transaction_id, product_id, display_tokens, created_at
+     FROM token_purchases
+     WHERE user_id = $1
+     ORDER BY created_at DESC`,
+    [userId]
+  );
+  return rows.rows.map((row) => ({
+    transactionId: row.transaction_id,
+    productId: row.product_id,
+    displayTokens: row.display_tokens,
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+  }));
+}
+
 async function creditPurchase({ userId, transactionId, productId }) {
   const guest = await isGuestUser(userId);
   if (guest) {
@@ -334,5 +352,6 @@ module.exports = {
   hasPurchased,
   consumeTokens,
   creditPurchase,
+  listPurchases,
   readDeviceId,
 };

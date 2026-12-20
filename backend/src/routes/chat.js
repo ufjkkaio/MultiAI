@@ -481,21 +481,19 @@ router.post('/rooms/:roomId/messages', async (req, res) => {
       throw err;
     }
 
-    if (!developer) {
-      const attachmentTokens = mergedAttachments.length > 0 ? config.ATTACHMENT_SEND_TOKENS : 0;
-      const tokens = selection.reduce((sum, item) => sum + item.tokens, 0) + attachmentTokens;
-      try {
-        await consumeTokens({
-          userId: req.userId,
-          deviceId: readDeviceId(req),
-          tokens,
-        });
-      } catch (err) {
-        if (err.code === 'INSUFFICIENT_TOKENS') {
-          return res.status(403).json({ errorCode: 'E04', code: 'INSUFFICIENT_TOKENS' });
-        }
-        throw err;
+    const attachmentTokens = mergedAttachments.length > 0 ? config.ATTACHMENT_SEND_TOKENS : 0;
+    const tokens = selection.reduce((sum, item) => sum + item.tokens, 0) + attachmentTokens;
+    try {
+      await consumeTokens({
+        userId: req.userId,
+        deviceId: readDeviceId(req),
+        tokens,
+      });
+    } catch (err) {
+      if (err.code === 'INSUFFICIENT_TOKENS') {
+        return res.status(403).json({ errorCode: 'E04', code: 'INSUFFICIENT_TOKENS' });
       }
+      throw err;
     }
 
     const historyLimit = Math.max(0, config.recentMessageCount - 1);

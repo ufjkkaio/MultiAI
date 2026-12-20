@@ -99,6 +99,14 @@
 "paywall.no_ads" = "Ads stay on.";
 "menu.tokens_remaining" = "%d tokens left";
 "menu.buy_tokens" = "Buy tokens";
+"menu.purchase_history" = "Purchase History";
+"history.nav_title" = "Purchase History";
+"history.empty" = "No purchases yet.";
+"history.guest" = "Sign in with Apple to see purchase history.";
+"history.load_failed" = "Could not load purchase history.";
+"history.token_pack" = "Token Pack";
+"history.adfree" = "Ads Off";
+"history.tokens_added" = "%@ tokens";
 "chat.token_cost" = "This send uses %d tokens";
 "chat.model_none" = "Don't use";
 "error.insufficient_tokens" = "You don't have enough tokens. Please buy tokens.";
@@ -143,6 +151,11 @@
 "subscription_status.manage" = "Manage Subscription";
 "subscription_status.manage_footer" = "You can change or cancel your plan in your Apple ID subscription settings.";
 "subscription_status.unknown_plan" = "Premium";
+
+/* Subscriber update notice */
+"notice.subscriber_update_title" = "Notice";
+"notice.subscriber_update_message" = "If you updated while a subscription was still active, please contact us at the email address listed in the Terms of Use. We will help from there. Sorry for the inconvenience.";
+"notice.subscriber_update_mail" = "Send Email";
 
 /* Common */
 "common.cancel" = "Cancel";

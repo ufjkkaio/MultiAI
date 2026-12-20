@@ -10,6 +10,10 @@ struct MainTabView: View {
     @State private var showSearchSheet = false
     @State private var roomForFullScreen: Room?
     @State private var listRefreshTrigger = 0
+    @State private var showSubscriberUpdateNotice = false
+    @State private var didScheduleSubscriberUpdateNotice = false
+    private static let subscriberUpdateNoticeKey = "didShowSubscriberUpdateNotice_1_1_no_email"
+    private static let subscriberUpdateNoticeDelayNs: UInt64 = 20_000_000_000
 
     private var palette: AppTheme.Palette { themeManager.palette }
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -47,6 +51,17 @@ struct MainTabView: View {
             }
             .onAppear {
                 Task { await subscriptionManager.refreshSubscriptionStatus() }
+                scheduleSubscriberUpdateNoticeIfNeeded()
+            }
+            .alert(String(localized: "notice.subscriber_update_title"), isPresented: $showSubscriberUpdateNotice) {
+                Button(String(localized: "notice.subscriber_update_mail")) {
+                    if let url = URL(string: "mailto:info@freewall-app.com") {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                Button(String(localized: "common.close"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "notice.subscriber_update_message"))
             }
             .onChange(of: appState.authToken) { _, token in
                 guard token != nil else { return }
@@ -124,6 +139,19 @@ struct MainTabView: View {
                     .toolbarBackground(.visible, for: .navigationBar)
             }
             .background(palette.background)
+        }
+    }
+
+    /// 更新後の画面が出てから少し待ち、旧サブスク利用者への案内を一度だけ出す。
+    private func scheduleSubscriberUpdateNoticeIfNeeded() {
+        guard !didScheduleSubscriberUpdateNotice else { return }
+        didScheduleSubscriberUpdateNotice = true
+        guard !UserDefaults.standard.bool(forKey: Self.subscriberUpdateNoticeKey) else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: Self.subscriberUpdateNoticeDelayNs)
+            guard !UserDefaults.standard.bool(forKey: Self.subscriberUpdateNoticeKey) else { return }
+            UserDefaults.standard.set(true, forKey: Self.subscriberUpdateNoticeKey)
+            showSubscriberUpdateNotice = true
         }
     }
 }
